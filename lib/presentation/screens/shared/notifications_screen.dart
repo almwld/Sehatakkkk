@@ -32,19 +32,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               .trim()
               .toLowerCase() ??
           '';
-      if (messageType == 'file') {
+      final bodyText = value.trim();
+      final preview = _chatPreviewFallback(messageType);
+      final isGenericPreview =
+          bodyText.isEmpty || _isKnownChatPreview(messageType, bodyText);
+      if (messageType == 'file' && isGenericPreview) {
         final fileName = (data['fileName'] ?? payload['fileName'])
                 ?.toString()
                 .trim() ??
             '';
         if (fileName.isNotEmpty) return '📎 $fileName';
       }
-      final preview = _chatPreviewFallback(messageType);
-      if (preview.isNotEmpty) {
-        return strings.translate(value.isEmpty ? preview : value);
+      if (preview.isNotEmpty && isGenericPreview) {
+        return strings.translate(preview);
       }
-      // Message text and sender names are user-generated content and must
-      // remain unchanged; only known system attachment previews are localized.
+      // Preserve captions, message text, and sender-provided content verbatim.
       return value;
     }
     return value.isEmpty ? value : strings.translate(value);
@@ -65,6 +67,35 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return '📍 شارك موقعاً';
       default:
         return '';
+    }
+  }
+
+  bool _isKnownChatPreview(String messageType, String body) {
+    switch (messageType) {
+      case 'image':
+      case 'photo':
+        return body == '📷 أرسل صورة' ||
+            body == '📷 Sent a photo' ||
+            body == '📷 Photo envoyée';
+      case 'video':
+        return body == '🎬 أرسل فيديو' ||
+            body == '🎬 Sent a video' ||
+            body == '🎬 Vidéo envoyée';
+      case 'audio':
+        return body == '🎵 أرسل رسالة صوتية' ||
+            body == '🎵 Sent a voice message' ||
+            body == '🎵 Message vocal envoyé';
+      case 'file':
+        return body == '📎 أرسل ملف' ||
+            body == '📎 أرسل ملفاً' ||
+            body == '📎 Sent a file' ||
+            body == '📎 Fichier envoyé';
+      case 'location':
+        return body == '📍 شارك موقعاً' ||
+            body == '📍 Shared a location' ||
+            body == '📍 Position partagée';
+      default:
+        return false;
     }
   }
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
