@@ -5824,31 +5824,34 @@ class AppStrings {
 
   String _translateRole(String role) {
     const roles = <String, List<String>>{
-      'doctor': ['Doctor', 'Médecin'],
-      'nurse': ['nurse', 'infirmier/ière'],
-      'midwife': ['midwife', 'sage-femme'],
-      'physiotherapist': ['physiotherapist', 'kinésithérapeute'],
-      'pharmacist': ['pharmacist', 'pharmacien'],
-      'pharmacy': ['Pharmacy', 'Pharmacie'],
-      'pharmacyOwner': ['pharmacy owner', 'propriétaire de pharmacie'],
-      'lab': ['Laboratory', 'Laboratoire'],
-      'hospital': ['Hospital', 'Hôpital'],
-      'clinic': ['clinic', 'clinique'],
-      'medical_center': ['medical center', 'centre médical'],
-      'dentist': ['dentist', 'dentiste'],
-      'dental': ['dental clinic', 'clinique dentaire'],
-      'ophthalmology': ['ophthalmologist', 'ophtalmologiste'],
-      'eye_clinic': ['eye clinic', 'clinique ophtalmologique'],
-      'optometrist': ['optometrist', 'optométriste'],
-      'delivery': ['delivery provider', 'livreur'],
-      'service': ['service provider', 'prestataire de services'],
+      'doctor': ['طبيب', 'Doctor', 'Médecin'],
+      'nurse': ['ممرض/ة', 'Nurse', 'Infirmier/ière'],
+      'midwife': ['قابلة', 'Midwife', 'Sage-femme'],
+      'physiotherapist': ['أخصائي علاج طبيعي', 'Physiotherapist', 'Kinésithérapeute'],
+      'pharmacist': ['صيدلي', 'Pharmacist', 'Pharmacien'],
+      'pharmacy': ['صيدلية', 'Pharmacy', 'Pharmacie'],
+      'pharmacyOwner': ['مالك صيدلية', 'Pharmacy owner', 'Propriétaire de pharmacie'],
+      'lab': ['مختبر', 'Laboratory', 'Laboratoire'],
+      'hospital': ['مستشفى', 'Hospital', 'Hôpital'],
+      'clinic': ['عيادة', 'Clinic', 'Clinique'],
+      'medical_center': ['مركز طبي', 'Medical center', 'Centre médical'],
+      'dentist': ['طبيب أسنان', 'Dentist', 'Dentiste'],
+      'dental': ['عيادة أسنان', 'Dental clinic', 'Clinique dentaire'],
+      'ophthalmology': ['طب العيون', 'Ophthalmology', 'Ophtalmologie'],
+      'eye_clinic': ['عيادة عيون', 'Eye clinic', 'Clinique ophtalmologique'],
+      'optometrist': ['أخصائي بصريات', 'Optometrist', 'Optométriste'],
+      'delivery': ['مزود خدمة التوصيل', 'Delivery provider', 'Prestataire de livraison'],
+      'service': ['مقدم خدمة', 'Service provider', 'Prestataire de services'],
     };
-    final entry = translations[value];
-    if (entry == null) return value;
+    final entry = roles[role];
+    if (entry == null) return role;
     switch (locale.languageCode) {
-      case 'en': return entry[0];
-      case 'fr': return entry[1];
-      default: return value;
+      case 'en':
+        return entry[1];
+      case 'fr':
+        return entry[2];
+      default:
+        return entry[0];
     }
   }
 
