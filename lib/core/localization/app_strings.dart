@@ -217,6 +217,7 @@ class AppStrings {
       '🎵 أرسل رسالة صوتية': ['🎵 Sent a voice message', '🎵 Message vocal envoyé'],
       '📎 أرسل ملف': ['📎 Sent a file', '📎 Fichier envoyé'],
       '📍 شارك موقعاً': ['📍 Shared a location', '📍 Position partagée'],
+      'أرسل رسالة جديدة': ['Sent a new message', 'A envoyé un nouveau message'],
       // Server-generated lifecycle notification titles and bodies.
       'نتيجة الفحص جاهزة': ['Test result ready', 'Résultat d’analyse disponible'],
       'نتيجة فحصك أصبحت جاهزة ويمكنك مراجعتها.': ['Your test result is ready and available to review.', 'Le résultat de votre analyse est prêt et vous pouvez le consulter.'],
