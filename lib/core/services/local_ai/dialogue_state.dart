@@ -20,7 +20,14 @@ class LocalDialogueState {
     Map<String, String> newSlots = const {},
     String? userMessage,
   }) async {
-    if (topic != null && topic.isNotEmpty) this.topic = topic;
+    if (topic != null && topic.isNotEmpty) {
+      if (this.topic != topic) slots.clear();
+      this.topic = topic;
+    } else if (intent != null && intent.isNotEmpty) {
+      // A new intent without a topic must not retain stale dialogue context.
+      this.topic = null;
+      slots.clear();
+    }
     if (intent != null && intent.isNotEmpty) lastIntent = intent;
     slots.addAll(newSlots);
     if (userMessage != null && userMessage.trim().isNotEmpty) {
