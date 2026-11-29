@@ -51,6 +51,9 @@ class _AiChatbotScreenState extends State<AiChatbotScreen> with SingleTickerProv
     final language = AppStrings.of(context).locale.languageCode;
     final previousTopic = _dialogue.topic;
     final previousIntent = _dialogue.lastIntent;
+    final previousUserMessage = _dialogue.recentUserMessages.isEmpty
+        ? null
+        : _dialogue.recentUserMessages.last;
     final contextualFollowUp = previousTopic != null &&
         previousTopic.trim().isNotEmpty &&
         previousIntent != null &&
@@ -60,6 +63,16 @@ class _AiChatbotScreenState extends State<AiChatbotScreen> with SingleTickerProv
     final safety = MedicalSafetyEngine.assess(text, languageCode: language);
     final knowledge = MedicalKnowledgeCatalog.answer(text, language);
     final symptom = SymptomInterpreter.analyze(text, languageCode: language);
+    final dialogueSlots = <String, String>{};
+    if (symptom != null) {
+      final recognizedSymptoms =
+          (symptom['symptoms'] as List?)?.whereType<String>().toList() ??
+              const <String>[];
+      if (recognizedSymptoms.isNotEmpty) {
+        dialogueSlots['symptoms'] = recognizedSymptoms.join('، ');
+      }
+      dialogueSlots['duration'] = symptom['duration']?.toString().trim() ?? '';
+    }
     final services = intent.services.isNotEmpty
         ? intent.services
         : SmartHealthKnowledge.findServices(text);
@@ -74,6 +87,7 @@ class _AiChatbotScreenState extends State<AiChatbotScreen> with SingleTickerProv
       await _dialogue.update(
         topic: nextTopic,
         intent: nextIntent,
+        newSlots: dialogueSlots,
         userMessage: text,
       );
     } catch (_) {
@@ -97,11 +111,36 @@ class _AiChatbotScreenState extends State<AiChatbotScreen> with SingleTickerProv
       };
     } else if (contextualFollowUp) {
       final topic = _topicLabel(previousTopic!);
+      final contextParts = <String>[];
+      final rememberedSymptoms = _dialogue.slots['symptoms'];
+      final rememberedDuration = _dialogue.slots['duration'];
+      if (rememberedSymptoms != null && rememberedSymptoms.isNotEmpty) {
+        contextParts.add(rememberedSymptoms);
+      }
+      if (rememberedDuration != null && rememberedDuration.isNotEmpty) {
+        contextParts.add(rememberedDuration);
+      }
+      if (contextParts.isEmpty &&
+          previousUserMessage != null &&
+          previousUserMessage.trim().isNotEmpty) {
+        contextParts.add(previousUserMessage.trim());
+      }
+      var contextText = contextParts.join(' — ');
+      if (contextText.length > 120) {
+        contextText = '${contextText.substring(0, 117)}…';
+      }
+      final contextSuffix = contextText.isEmpty
+          ? ''
+          : _localized(
+              ' (السياق السابق: «$contextText»)',
+              ' (previous context: “$contextText”)',
+              ' (contexte précédent : «$contextText»)',
+            );
       result = {
         'response': _localized(
-          'هل تقصد متابعة الحديث عن «$topic»؟ وضّح ما تريد معرفته تحديداً.',
-          'Are you following up about “$topic”? What would you like me to clarify?',
-          'Souhaitez-vous poursuivre au sujet de «$topic» ? Que souhaitez-vous préciser ?',
+          'هل تقصد متابعة الحديث عن «$topic»$contextSuffix؟ وضّح ما تريد معرفته تحديداً.',
+          'Are you following up about “$topic”$contextSuffix? What would you like me to clarify?',
+          'Souhaitez-vous poursuivre au sujet de «$topic»$contextSuffix ? Que souhaitez-vous préciser ?',
         ),
         'type': 'contextual_follow_up',
       };
