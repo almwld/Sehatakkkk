@@ -714,11 +714,24 @@ class NotificationService {
     final timestamp = DateTime.now();
 
     String messageText = body;
-    if (messageType == 'image' && messageText.trim().isEmpty) {
-      messageText = _localized(languageCode, '📷 أرسل صورة', '📷 Sent a photo', '📷 Photo envoyée');
-    } else if (messageType == 'file' && messageText.trim().isEmpty) {
-      messageText =
-          '📎 ${notificationData['fileName']?.toString().trim().isNotEmpty == true ? notificationData['fileName'] : _localized(languageCode, 'أرسل ملفاً', 'Sent a file', 'Fichier envoyé')}';
+    switch (messageType.toLowerCase()) {
+      case 'image':
+      case 'photo':
+        messageText = _localized(languageCode, '📷 أرسل صورة', '📷 Sent a photo', '📷 Photo envoyée');
+        break;
+      case 'video':
+        messageText = _localized(languageCode, '🎬 أرسل فيديو', '🎬 Sent a video', '🎬 Vidéo envoyée');
+        break;
+      case 'audio':
+        messageText = _localized(languageCode, '🎵 أرسل رسالة صوتية', '🎵 Sent a voice message', '🎵 Message vocal envoyé');
+        break;
+      case 'file':
+        final fileName = notificationData['fileName']?.toString().trim() ?? '';
+        messageText = '📎 ${fileName.isNotEmpty ? fileName : _localized(languageCode, 'أرسل ملفاً', 'Sent a file', 'Fichier envoyé')}';
+        break;
+      case 'location':
+        messageText = _localized(languageCode, '📍 شارك موقعاً', '📍 Shared a location', '📍 Position partagée');
+        break;
     }
 
     final messages = <Message>[
