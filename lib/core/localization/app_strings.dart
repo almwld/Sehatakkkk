@@ -211,6 +211,12 @@ class AppStrings {
       '10:00 م': ['10:00 PM', '22:00'],
       '9:00 م': ['9:00 PM', '21:00'],
       '11:00 م': ['11:00 PM', '23:00'],
+      // System-generated chat attachment previews; actual message text remains user content.
+      '📷 أرسل صورة': ['📷 Sent a photo', '📷 Photo envoyée'],
+      '🎬 أرسل فيديو': ['🎬 Sent a video', '🎬 Vidéo envoyée'],
+      '🎵 أرسل رسالة صوتية': ['🎵 Sent a voice message', '🎵 Message vocal envoyé'],
+      '📎 أرسل ملف': ['📎 Sent a file', '📎 Fichier envoyé'],
+      '📍 شارك موقعاً': ['📍 Shared a location', '📍 Position partagée'],
       // Server-generated lifecycle notification titles and bodies.
       'نتيجة الفحص جاهزة': ['Test result ready', 'Résultat d’analyse disponible'],
       'نتيجة فحصك أصبحت جاهزة ويمكنك مراجعتها.': ['Your test result is ready and available to review.', 'Le résultat de votre analyse est prêt et vous pouvez le consulter.'],
