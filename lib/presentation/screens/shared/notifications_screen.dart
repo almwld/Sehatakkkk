@@ -22,9 +22,50 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final value = localizedField(data, field, strings.locale, fallback: fallback);
     final type = data['type']?.toString() ?? '';
     if (type == 'new_message' || type == 'chat_message' || type == 'message') {
+      if (field != 'body') return value;
+      final nested = data['data'];
+      final payload = nested is Map
+          ? Map<String, dynamic>.from(nested)
+          : <String, dynamic>{};
+      final messageType = (data['messageType'] ?? payload['messageType'])
+              ?.toString()
+              .trim()
+              .toLowerCase() ??
+          '';
+      if (messageType == 'file') {
+        final fileName = (data['fileName'] ?? payload['fileName'])
+                ?.toString()
+                .trim() ??
+            '';
+        if (fileName.isNotEmpty) return '📎 $fileName';
+      }
+      final preview = _chatPreviewFallback(messageType);
+      if (preview.isNotEmpty) {
+        return strings.translate(value.isEmpty ? preview : value);
+      }
+      // Message text and sender names are user-generated content and must
+      // remain unchanged; only known system attachment previews are localized.
       return value;
     }
     return value.isEmpty ? value : strings.translate(value);
+  }
+
+  String _chatPreviewFallback(String messageType) {
+    switch (messageType) {
+      case 'image':
+      case 'photo':
+        return '📷 أرسل صورة';
+      case 'video':
+        return '🎬 أرسل فيديو';
+      case 'audio':
+        return '🎵 أرسل رسالة صوتية';
+      case 'file':
+        return '📎 أرسل ملف';
+      case 'location':
+        return '📍 شارك موقعاً';
+      default:
+        return '';
+    }
   }
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
