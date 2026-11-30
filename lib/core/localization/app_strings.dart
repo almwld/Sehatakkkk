@@ -5801,6 +5801,8 @@ class AppStrings {
       'تعذر تنفيذ البحث. حاول مرة أخرى.': ['Could not complete the search. Please try again.', 'Impossible d’effectuer la recherche. Veuillez réessayer.'],
       'ميوكين': ['Myokin', 'Myokin'],
       'BCAA': ['BCAA', 'BCAA'],
+      'الفحوصات مطلوبة': ['Lab tests required', 'Analyses requises'],
+      'تم إصدار الوصفة': ['Prescription issued', 'Ordonnance émise'],
 };
     final medicineDose = RegExp(
       r'^(.+?)\s+(\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|kg|iu)(?:\s*\(ممتد\))?)$',
