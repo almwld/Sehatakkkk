@@ -71,20 +71,44 @@ class MedicalReportModel {
 
   String get statusLabel {
     switch (status.trim().toLowerCase()) {
+      case 'pending':
+      case 'قيد الانتظار':
+        return 'قيد الانتظار';
+      case 'pending_review':
+      case 'pending-review':
+      case 'pending review':
+      case 'under_review':
+      case 'under-review':
+      case 'under review':
+      case 'قيد المراجعة':
+        return 'قيد المراجعة';
+      case 'confirmed':
+      case 'مؤكد':
+        return 'مؤكد';
+      case 'inprogress':
+      case 'in_progress':
+      case 'in-progress':
+      case 'in progress':
+      case 'قيد التنفيذ':
+        return 'قيد التنفيذ';
+      case 'labrequired':
+      case 'lab_required':
+      case 'lab-required':
+      case 'lab required':
+        return 'الفحوصات مطلوبة';
+      case 'labdone':
+      case 'lab_done':
+      case 'lab-done':
+      case 'lab done':
+        return 'نتيجة الفحص جاهزة';
+      case 'prescription':
+        return 'تم إصدار الوصفة';
       case 'completed':
       case 'مكتمل':
         return 'مكتمل';
-      case 'pending':
-      case 'pending_review':
-      case 'under_review':
-      case 'قيد المراجعة':
-        return 'قيد المراجعة';
       case 'new':
       case 'جديد':
         return 'جديد';
-      case 'in_progress':
-      case 'قيد التنفيذ':
-        return 'قيد التنفيذ';
       case 'cancelled':
       case 'canceled':
       case 'ملغي':
