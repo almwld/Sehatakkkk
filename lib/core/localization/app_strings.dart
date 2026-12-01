@@ -5872,14 +5872,15 @@ class AppStrings {
       const prefix = 'حجز مع ';
       if (source.startsWith(prefix)) {
         final rawDoctorName = source.substring(prefix.length).trim();
-        final localizedDoctorName = locale.languageCode == 'en'
-            ? metadata?['doctorNameEn']?.toString().trim()
-            : locale.languageCode == 'fr'
-                ? metadata?['doctorNameFr']?.toString().trim()
-                : null;
-        final doctorName = localizedDoctorName?.isNotEmpty == true
-            ? localizedDoctorName!
-            : translate(rawDoctorName);
+        String? localizedDoctorName;
+        if (locale.languageCode == 'en') {
+          localizedDoctorName = metadata?['doctorNameEn']?.toString().trim();
+        } else if (locale.languageCode == 'fr') {
+          localizedDoctorName = metadata?['doctorNameFr']?.toString().trim();
+        }
+        final doctorName = localizedDoctorName == null || localizedDoctorName.isEmpty
+            ? translate(rawDoctorName)
+            : localizedDoctorName;
         return doctorName.isEmpty
             ? translate('حجز موعد')
             : '${translate('حجز مع')} $doctorName';
