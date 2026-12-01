@@ -160,8 +160,11 @@ class FamilyDashboardScreen extends StatelessWidget {
                       );
                       if (sheetContext.mounted) Navigator.pop(sheetContext);
                       ToastService.showSuccess(AppStrings.of(sheetContext).translate('تم إضافة الطفل بنجاح'));
-                    } catch (e) {
-                      ToastService.showError(AppStrings.of(sheetContext).translate('تعذر إضافة الطفل: ')+e.toString().replaceFirst('StateError: ', ''));
+                    } catch (e, stackTrace) {
+                      debugPrint('Adding child failed: $e\\n$stackTrace');
+                      ToastService.showError(
+                        AppStrings.of(sheetContext).translate('تعذر إضافة الطفل. حاول مرة أخرى.'),
+                      );
                     } finally {
                       if (sheetContext.mounted) setState(() => saving = false);
                     }
