@@ -746,10 +746,15 @@ class NotificationService {
             previewText == '📍 Position partagée';
         break;
     }
-    // Keep user captions and message text intact. Only replace an empty body
-    // or a known system-generated attachment placeholder with localized copy.
-    if (previewText.isEmpty || isKnownAttachmentPreview) {
+    // Keep user captions and message text intact. Only replace an empty body,
+    // a known attachment placeholder, or the server's generic empty-text fallback.
+    final isGenericTextPreview = normalizedMessageType == 'text' &&
+        (previewText.isEmpty || previewText == 'أرسل رسالة جديدة');
+    if (previewText.isEmpty || isKnownAttachmentPreview || isGenericTextPreview) {
       switch (normalizedMessageType) {
+        case 'text':
+          messageText = _localized(languageCode, 'أرسل رسالة جديدة', 'Sent a new message', 'A envoyé un nouveau message');
+          break;
         case 'image':
         case 'photo':
           messageText = _localized(languageCode, '📷 أرسل صورة', '📷 Sent a photo', '📷 Photo envoyée');

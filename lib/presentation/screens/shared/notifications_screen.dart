@@ -43,6 +43,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             '';
         if (fileName.isNotEmpty) return '📎 $fileName';
       }
+      if (messageType == 'text' &&
+          (bodyText.isEmpty || bodyText == 'أرسل رسالة جديدة')) {
+        return strings.translate('أرسل رسالة جديدة');
+      }
       if (preview.isNotEmpty && isGenericPreview) {
         return strings.translate(preview);
       }
