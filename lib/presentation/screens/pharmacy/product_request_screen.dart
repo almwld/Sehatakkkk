@@ -11,10 +11,20 @@ import 'package:sehatak/core/services/nextcloud_service.dart';
 class ProductRequestScreen extends StatefulWidget {
   final String pharmacyId;
   final String pharmacyName;
-  const ProductRequestScreen({super.key, required this.pharmacyId, required this.pharmacyName});
+  final String? pharmacyDisplayName;
+  const ProductRequestScreen({
+    super.key,
+    required this.pharmacyId,
+    required this.pharmacyName,
+    this.pharmacyDisplayName,
+  });
   @override State<ProductRequestScreen> createState() => _ProductRequestScreenState();
 }
 class _ProductRequestScreenState extends State<ProductRequestScreen> {
+  String get _displayPharmacyName {
+    final localized = widget.pharmacyDisplayName?.trim() ?? '';
+    return localized.isEmpty ? widget.pharmacyName : localized;
+  }
   String _t(String value) => AppStrings.of(context).translate(value);
   final _note = TextEditingController(); File? _image; String? _fileName; bool _sending = false;
   @override void dispose() { _note.dispose(); super.dispose(); }
@@ -35,7 +45,7 @@ class _ProductRequestScreenState extends State<ProductRequestScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(appBar: AppBar(title: Text(_t('طلب صنف مشابه')), backgroundColor: AppColors.primary, foregroundColor: Colors.white),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('${_t('أرسل وصفة أو صورة الدواء إلى')} ${widget.pharmacyName}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: dark ? Colors.white : Colors.black87)),
+        Text('${_t('أرسل وصفة أو صورة الدواء إلى')} ${_displayPharmacyName}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: dark ? Colors.white : Colors.black87)),
         const SizedBox(height: 8), Text(_t('يمكنك تصوير الوصفة، اختيار صورة، أو رفع ملف PDF.'), style: TextStyle(color: dark ? Colors.white70 : Colors.grey)),
         const SizedBox(height: 16),
         if (_image != null) ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.file(_image!, height: 260, fit: BoxFit.contain)) else Container(height: 220, decoration: BoxDecoration(color: AppColors.primary.withOpacity(.06), borderRadius: BorderRadius.circular(16)), child: Center(child: Text(_t('لم تتم إضافة صورة بعد')))),
