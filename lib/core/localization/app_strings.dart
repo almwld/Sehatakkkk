@@ -3494,6 +3494,7 @@ class AppStrings {
       'ابحث عن منشأة صحية (مستشفى، مختبر، صيدلية)...': ['Search for a healthcare facility (hospital, lab, pharmacy)...', 'Rechercher un établissement de santé (hôpital, laboratoire, pharmacie)…'],
       'لا توجد منشآت مطابقة للبحث': ['No matching facilities found', 'Aucun établissement correspondant trouvé'],
       'حجز موعد': ['Book an appointment', 'Prendre rendez-vous'],
+      'حجز مع': ['Appointment with', 'Rendez-vous avec'],
       'ابحث عن مستشفى': ['Search for a hospital', 'Rechercher un hôpital'],
       'مستشفى': ['Hospital', 'Hôpital'],
       'اليمن': ['Yemen', 'Yémen'],
@@ -5866,6 +5867,24 @@ class AppStrings {
       return planKey == null
           ? translate('اشتراك')
           : '${translate('اشتراك')} ${translate(planKey)}';
+    }
+    if (serviceType == 'appointment') {
+      const prefix = 'حجز مع ';
+      if (source.startsWith(prefix)) {
+        final rawDoctorName = source.substring(prefix.length).trim();
+        final localizedDoctorName = locale.languageCode == 'en'
+            ? metadata?['doctorNameEn']?.toString().trim()
+            : locale.languageCode == 'fr'
+                ? metadata?['doctorNameFr']?.toString().trim()
+                : null;
+        final doctorName = localizedDoctorName?.isNotEmpty == true
+            ? localizedDoctorName!
+            : translate(rawDoctorName);
+        return doctorName.isEmpty
+            ? translate('حجز موعد')
+            : '${translate('حجز مع')} $doctorName';
+      }
+      return translate('حجز موعد');
     }
     if (serviceType == 'lab') {
       const prefix = 'حجز فحص ';
