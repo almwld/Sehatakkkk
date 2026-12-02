@@ -5804,6 +5804,7 @@ class AppStrings {
       'BCAA': ['BCAA', 'BCAA'],
       'الفحوصات مطلوبة': ['Lab tests required', 'Analyses requises'],
       'تم إصدار الوصفة': ['Prescription issued', 'Ordonnance émise'],
+      'لا يتطلب توصيلاً': ['No delivery required', 'Aucune livraison requise'],
 };
     final medicineDose = RegExp(
       r'^(.+?)\s+(\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|kg|iu)(?:\s*\(ممتد\))?)$',
