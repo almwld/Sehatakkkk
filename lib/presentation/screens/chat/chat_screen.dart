@@ -135,10 +135,43 @@ class _ChatScreenState extends State<ChatScreen> {
   List<ChatModel> get _filteredChats {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     if (_search.isEmpty) return _chats;
+    final languageCode = AppStrings.of(context).locale.languageCode;
     return _chats.where((chat) {
-      return chat.getDisplayName(uid).toLowerCase().contains(_search) ||
-          (chat.lastMessage ?? '').toLowerCase().contains(_search);
+      return chat
+              .getDisplayName(uid, languageCode: languageCode)
+              .toLowerCase()
+              .contains(_search) ||
+          _localizedChatPreview(chat.lastMessage).toLowerCase().contains(_search);
     }).toList();
+  }
+
+  String _localizedChatPreview(String? rawValue) {
+    final value = rawValue?.trim() ?? '';
+    switch (value) {
+      case '📷 صورة':
+      case '📷 أرسل صورة':
+        return '📷 ${AppStrings.of(context).translate('صورة')}';
+      case '🎬 فيديو':
+      case '🎬 أرسل فيديو':
+        return '🎬 ${AppStrings.of(context).translate('فيديو')}';
+      case '🎤 رسالة صوتية':
+      case '🎵 رسالة صوتية':
+      case '🎵 أرسل رسالة صوتية':
+        return '🎤 ${AppStrings.of(context).translate('رسالة صوتية')}';
+      case '📎 ملف':
+      case '📎 أرسل ملف':
+      case '📎 أرسل ملفاً':
+        return '📎 ${AppStrings.of(context).translate('ملف')}';
+      case '📍 موقع':
+      case '📍 شارك موقعاً':
+        return '📍 ${AppStrings.of(context).translate('موقع')}';
+      case 'مرفق':
+        return AppStrings.of(context).translate('مرفق');
+      case 'تم حذف هذه الرسالة':
+        return AppStrings.of(context).translate('تم حذف هذه الرسالة');
+      default:
+        return rawValue ?? '';
+    }
   }
 
   @override
@@ -266,7 +299,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _chatTile(ChatModel chat, bool isDark) {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-    final name = chat.getDisplayName(uid);
+    final languageCode = AppStrings.of(context).locale.languageCode;
+    final name = chat.getDisplayName(uid, languageCode: languageCode);
+    final preview = _localizedChatPreview(chat.lastMessage);
     final image = chat.getDisplayPhoto(uid);
     final otherId = chat.getOtherParticipant(uid);
     final unread = chat.unreadCount[uid] ?? 0;
@@ -283,7 +318,7 @@ class _ChatScreenState extends State<ChatScreen> {
           isDark: isDark,
         ),
         title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(chat.lastMessage?.isNotEmpty == true ? chat.lastMessage! : AppStrings.of(context).translate('اضغط لفتح المحادثة'), maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(preview.isNotEmpty ? preview : AppStrings.of(context).translate('اضغط لفتح المحادثة'), maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: unread > 0
             ? CircleAvatar(radius: 12, backgroundColor: AppColors.primary, child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: 11)))
             : const Icon(Icons.chevron_left),
@@ -473,11 +508,15 @@ class _ChatScreenState extends State<ChatScreen> {
       ToastService.showError(AppStrings.of(context).translate('لا يمكنك بدء محادثة مع حسابك'));
       return;
     }
+    final languageCode = AppStrings.of(context).locale.languageCode;
+    final displayName = doctor.localized('name', languageCode);
     setState(() => _openingChat = true);
     try {
       final chatId = await _chatService.createChat(
         doctorId: doctorId,
         doctorName: doctor.name,
+        doctorNameEn: doctor.nameEn,
+        doctorNameFr: doctor.nameFr,
         doctorImage: doctor.photoUrl,
         patientName: user.displayName ?? AppStrings.of(context).translate('مستخدم'),
         patientImage: user.photoURL,
@@ -486,7 +525,7 @@ class _ChatScreenState extends State<ChatScreen> {
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => ChatRoomScreen(chatId: chatId, otherUserId: doctorId, otherUserName: doctor.name, groupImage: doctor.photoUrl, isGroup: false),
+          builder: (_) => ChatRoomScreen(chatId: chatId, otherUserId: doctorId, otherUserName: displayName, groupImage: doctor.photoUrl, isGroup: false),
         ),
       );
     } catch (e) {
@@ -538,14 +577,19 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildDoctorPickerTile(DoctorModel doctor, bool isDark, BuildContext sheetContext) {
+    final languageCode = AppStrings.of(context).locale.languageCode;
+    final doctorName = doctor.localized('name', languageCode);
+    final specialty = AppStrings.of(context).translate(
+      doctor.localized('specialty', languageCode),
+    );
     final image = doctor.photoUrl ?? '';
     return Card(
       elevation: 0,
       color: isDark ? const Color(0xFF162039) : const Color(0xFFF7FAFA),
       child: ListTile(
         leading: CircleAvatar(backgroundColor: AppColors.primary.withOpacity(.12), backgroundImage: image.isNotEmpty ? NetworkImage(image) : null, child: image.isEmpty ? const Icon(Icons.person, color: AppColors.primary) : null),
-        title: Text(doctor.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(doctor.specialty),
+        title: Text(doctorName, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(specialty),
         trailing: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
         onTap: () {
           Navigator.pop(sheetContext);

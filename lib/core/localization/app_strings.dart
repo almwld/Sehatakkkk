@@ -3477,6 +3477,7 @@ class AppStrings {
       'ملف طبي': ['Medical record', 'Dossier médical'],
       'طبيب': ['Doctor', 'Médecin'],
       'مرفق': ['Attachment', 'Pièce jointe'],
+      'تم حذف هذه الرسالة': ['This message was deleted', 'Ce message a été supprimé'],
       'ملف طبي من صحتك': ['Medical record from Sehatak', 'Dossier médical de Sehatak'],
       'لا يوجد مرفق لهذا الملف': ['No attachment for this record', 'Aucune pièce jointe pour ce dossier'],
       'المرفق لا يحتوي على رابط صالح': ['The attachment does not contain a valid link', 'La pièce jointe ne contient pas de lien valide'],

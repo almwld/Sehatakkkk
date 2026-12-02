@@ -13,7 +13,80 @@ class ChatService {
   Future<DocumentSnapshot<Map<String,dynamic>>> _authorizedChat(String chatId)async{final id=_uid();final snap=await _chatRef(chatId).get();if(!snap.exists)throw Exception('المحادثة غير موجودة');final participants=List<String>.from(snap.data()?['participants']??const []);if(!participants.contains(id))throw Exception('ليس لديك صلاحية لهذه المحادثة');return snap;}
   Stream<List<ChatModel>> streamChats({int limit=50})=>_firestore.collection('chats').where('participants',arrayContains:_uid()).limit(limit).snapshots().map((s){final uid=currentUserId;final list=s.docs.map((d)=>ChatModel.fromFirestore(d.id,d.data())).where((c){final data=s.docs.firstWhere((d)=>d.id==c.id).data();final deletedFor=data['deletedFor'];return uid==null||deletedFor is! Map||deletedFor[uid]!=true;}).toList();list.sort((a,b)=>(b.updatedAt??Timestamp(0,0)).compareTo(a.updatedAt??Timestamp(0,0)));return list;});
   Future<List<ChatModel>> getMoreChats({required int limit,DocumentSnapshot? startAfter})async{Query<Map<String,dynamic>> q=_firestore.collection('chats').where('participants',arrayContains:_uid()).limit(limit);if(startAfter!=null)q=q.startAfterDocument(startAfter);final s=await q.get();final uid=currentUserId;return s.docs.where((d){final deletedFor=d.data()['deletedFor'];return uid==null||deletedFor is! Map||deletedFor[uid]!=true;}).map((d)=>ChatModel.fromFirestore(d.id,d.data())).toList();}
-  Future<String> createChat({required String doctorId,required String doctorName,required String patientName,String? doctorImage,String? patientImage,String? idempotencyKey})async{final id=_uid();if(doctorId.isEmpty||doctorId==id)throw Exception('معرّف الطبيب غير صالح');final existing=await _firestore.collection('chats').where('participants',arrayContains:id).get();for(final d in existing.docs){final p=List<String>.from(d.data()['participants']??const []);if(p.length==2&&p.contains(doctorId)&&d.data()['isGroup']!=true)return d.id;}final ref=_firestore.collection('chats').doc();await ref.set({'participants':[id,doctorId],'participantDetails':{id:{'name':patientName,'photoUrl':patientImage},doctorId:{'name':doctorName,'photoUrl':doctorImage}},'lastMessage':'','lastMessageTime':null,'lastMessageSenderId':null,'unreadCount':{id:0,doctorId:0},'isGroup':false,'isArchived':false,'isPinned':false,'isMuted':false,'pinnedFor':{id:false,doctorId:false},'mutedFor':{id:false,doctorId:false},'typing':{id:false,doctorId:false},'createdAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),if(idempotencyKey?.isNotEmpty==true)'idempotencyKey':idempotencyKey});return ref.id;}
+  Future<String> createChat({
+    required String doctorId,
+    required String doctorName,
+    required String patientName,
+    String? doctorImage,
+    String? patientImage,
+    String? doctorNameEn,
+    String? doctorNameFr,
+    String? idempotencyKey,
+  }) async {
+    final id = _uid();
+    if (doctorId.isEmpty || doctorId == id) {
+      throw Exception('معرّف الطبيب غير صالح');
+    }
+
+    final existing = await _firestore
+        .collection('chats')
+        .where('participants', arrayContains: id)
+        .get();
+    for (final document in existing.docs) {
+      final participants = List<String>.from(
+        document.data()['participants'] ?? const [],
+      );
+      if (participants.length == 2 &&
+          participants.contains(doctorId) &&
+          document.data()['isGroup'] != true) {
+        final localizedUpdates = <String, dynamic>{};
+        final englishName = doctorNameEn?.trim() ?? '';
+        final frenchName = doctorNameFr?.trim() ?? '';
+        if (englishName.isNotEmpty) {
+          localizedUpdates['participantDetails.$doctorId.nameEn'] = englishName;
+        }
+        if (frenchName.isNotEmpty) {
+          localizedUpdates['participantDetails.$doctorId.nameFr'] = frenchName;
+        }
+        if (localizedUpdates.isNotEmpty) {
+          await document.reference.update(localizedUpdates);
+        }
+        return document.id;
+      }
+    }
+
+    final doctorDetails = <String, dynamic>{
+      'name': doctorName,
+      'photoUrl': doctorImage,
+      if (doctorNameEn?.trim().isNotEmpty == true)
+        'nameEn': doctorNameEn!.trim(),
+      if (doctorNameFr?.trim().isNotEmpty == true)
+        'nameFr': doctorNameFr!.trim(),
+    };
+    final ref = _firestore.collection('chats').doc();
+    await ref.set({
+      'participants': [id, doctorId],
+      'participantDetails': {
+        id: {'name': patientName, 'photoUrl': patientImage},
+        doctorId: doctorDetails,
+      },
+      'lastMessage': '',
+      'lastMessageTime': null,
+      'lastMessageSenderId': null,
+      'unreadCount': {id: 0, doctorId: 0},
+      'isGroup': false,
+      'isArchived': false,
+      'isPinned': false,
+      'isMuted': false,
+      'pinnedFor': {id: false, doctorId: false},
+      'mutedFor': {id: false, doctorId: false},
+      'typing': {id: false, doctorId: false},
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+      if (idempotencyKey?.isNotEmpty == true) 'idempotencyKey': idempotencyKey,
+    });
+    return ref.id;
+  }
   Future<String> sendMessage({required String chatId,required String text,String? messageId,String? imageUrl,String? videoUrl,String? audioUrl,String? fileUrl,String? locationUrl,double? locationLat,double? locationLng,String? locationAddress,Map<String,dynamic>? metadata,String? replyToId,String? idempotencyKey,String? fileName,String? fileSize,String? fileMimeType,String? audioDuration})async{final id=_uid();final user=_auth.currentUser!;final chat=await _authorizedChat(chatId);if(idempotencyKey?.isNotEmpty==true){final x=await _chatRef(chatId).collection('messages').where('idempotencyKey',isEqualTo:idempotencyKey).limit(1).get();if(x.docs.isNotEmpty)return x.docs.first.id;}final participants=List<String>.from(chat.data()?['participants']??const []);final receiverIds=participants.where((p)=>p!=id).toList();
     final peerResponse = await FirebaseFunctions.instance
         .httpsCallable('getChatPeerMetadata')
