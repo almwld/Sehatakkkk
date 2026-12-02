@@ -111,6 +111,16 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         _orderData['deliveryMethod'] ??
         _orderData['deliveryType'];
     final method = raw?.toString().trim().toLowerCase();
+    if (method == null || method.isEmpty) {
+      final delivery = _orderData['delivery'];
+      if (delivery is Map && delivery['required'] == true) {
+        return _t('توصيل');
+      }
+      if (delivery is Map && delivery['required'] == false) {
+        return _t('لا يتطلب توصيلاً');
+      }
+      return _t('غير محدد');
+    }
     switch (method) {
       case 'sehatak':
         return _t('توصيل صحتك');
@@ -120,9 +130,6 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         return _t('سريع');
       case 'scheduled':
         return _t('مجدول');
-      case null:
-      case '':
-        return _t('غير محدد');
       default:
         return _t('أخرى');
     }
