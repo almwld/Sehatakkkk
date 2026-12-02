@@ -30,7 +30,17 @@ class _SmartClinicScreenState extends State<SmartClinicScreen> {
       String fullReply = reply;
       if (RegExp(r'عندي|اعاني|احس|اشعر|الم|وجع|صداع|حرارة|سعال').hasMatch(text)) {
         final triage = _ai.triage(text);
-        fullReply += '\n\n🔍 تحليل سريع:\n• التخصص: ${triage['specialization']}\n• الطوارئ: ${triage['urgency']}\n• الإجراء: ${triage['action']}';
+        final urgencyLabel = switch (triage['urgency']) {
+          'high' => _t('مرتفع'),
+          'medium' => _t('متوسط'),
+          'low' => _t('منخفض'),
+          _ => switch (AppStrings.of(context).locale.languageCode) {
+              'en' => 'Not assessed',
+              'fr' => 'Non évalué',
+              _ => 'غير مقيّم',
+            },
+        };
+        fullReply += '\n\n🔍 تحليل سريع:\n• التخصص: ${triage['specialization']}\n• الطوارئ: $urgencyLabel\n• الإجراء: ${triage['action']}';
       }
       setState(() {
         _chat.add({'role': 'bot', 'text': fullReply});
