@@ -182,7 +182,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (languageCode == 'fr') return 'Il y a $count ${count == 1 ? 'jour' : 'jours'}';
       return _formatArabicRelativeTime(count, 'day');
     }
-    return DateFormat('yyyy/MM/dd - HH:mm', languageCode).format(date);
+    return DateFormat.yMMMd(languageCode).add_jm().format(date.toLocal());
   }
 
   String _formatArabicRelativeTime(int count, String unit) {
