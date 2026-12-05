@@ -47,11 +47,15 @@ class MedicineDetailScreen extends StatelessWidget {
     final subcategory = medicine['subcategory'] as String? ?? '';
     final description = medicine['description'] as String? ?? '';
     final image = medicine['image'] as String? ?? ImageService.medicine1;
+    final medicineName = _localizedUiText(context, medicine['name']?.toString() ?? '');
+    final localizedCategory = _localizedUiText(context, category);
+    final localizedSubcategory = _localizedUiText(context, subcategory);
+    final localizedDescription = _localizedUiText(context, description);
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0B1121) : const Color(0xFFF8FAFC),
       appBar: CustomAppBar(
-        title: Text(medicine['name'] ?? _localizedUiText(context, 'الدواء')),
+        title: Text(medicineName.isEmpty ? _localizedUiText(context, 'الدواء') : medicineName),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -106,7 +110,7 @@ class MedicineDetailScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          medicine['name'] ?? '',
+                          medicineName,
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
@@ -121,7 +125,7 @@ class MedicineDetailScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          inStock ? 'متوفر' : 'غير متوفر',
+                          _localizedUiText(context, inStock ? 'متوفر' : 'غير متوفر'),
                           style: TextStyle(
                             color: inStock ? Colors.green : Colors.red,
                             fontWeight: FontWeight.bold,
@@ -144,7 +148,7 @@ class MedicineDetailScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            category,
+                            localizedCategory,
                             style: TextStyle(
                               fontSize: 12,
                               color: AppColors.primary,
@@ -159,7 +163,7 @@ class MedicineDetailScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            subcategory,
+                            localizedSubcategory,
                             style: TextStyle(
                               fontSize: 12,
                               color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -201,7 +205,7 @@ class MedicineDetailScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '$price ر.ي',
+                          AppStrings.of(context).formatCurrency(price),
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
@@ -237,7 +241,7 @@ class MedicineDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    description,
+                    localizedDescription,
                     style: TextStyle(
                       fontSize: 14,
                       color: isDark ? Colors.grey[300] : Colors.grey[700],
@@ -256,8 +260,8 @@ class MedicineDetailScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   _buildInfoRow(context, 'التصنيف', category, isDark),
                   _buildInfoRow(context, 'التصنيف الفرعي', subcategory, isDark),
-                  _buildInfoRow(context, 'السعر', '$price ريال', isDark),
-                  _buildInfoRow(context, 'التقييم', '$rating من 5', isDark),
+                  _buildInfoRow(context, 'السعر', AppStrings.of(context).formatCurrency(price), isDark),
+                  _buildInfoRow(context, 'التقييم', '$rating / 5', isDark),
                   _buildInfoRow(context, 'الوصفة الطبية', requiresPrescription ? 'مطلوبة' : 'غير مطلوبة', isDark),
                   _buildInfoRow(context, 'التوفر', inStock ? 'متوفر' : 'غير متوفر', isDark),
                   const SizedBox(height: 32),

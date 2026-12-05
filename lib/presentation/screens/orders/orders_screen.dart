@@ -1,5 +1,6 @@
 import 'package:sehatak/presentation/widgets/common/custom_app_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:sehatak/core/localization/app_strings.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:sehatak/core/constants/app_colors.dart';
@@ -97,5 +98,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
     );
   }
 
-  String _formatDate(DateTime d) => '${d.day}/${d.month}/${d.year} ${d.hour}:${d.minute.toString().padLeft(2, '0')}';
+  String _formatDate(DateTime date) {
+    final locale = AppStrings.of(context).locale.languageCode;
+    return DateFormat.yMMMd(locale).add_jm().format(date.toLocal());
+  }
 }

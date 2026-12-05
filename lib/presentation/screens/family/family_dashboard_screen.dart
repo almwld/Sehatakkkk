@@ -50,7 +50,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                     child: child.photoUrl?.isNotEmpty == true ? null : Text(initial),
                   ),
                   title: Text(child.name),
-                  subtitle: Text(child.ageLabel + ' • ' + strings.translate(child.gender == 'male' ? 'ذكر' : 'أنثى')),
+                  subtitle: Text(strings.formatChildAge(ageInMonths: child.ageInMonths, ageInDays: child.ageInDays) + ' • ' + strings.translate(child.gender == 'male' ? 'ذكر' : 'أنثى')),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChildHealthScreen(childId: child.id))),
                 ),
@@ -160,8 +160,11 @@ class FamilyDashboardScreen extends StatelessWidget {
                       );
                       if (sheetContext.mounted) Navigator.pop(sheetContext);
                       ToastService.showSuccess(AppStrings.of(sheetContext).translate('تم إضافة الطفل بنجاح'));
-                    } catch (e) {
-                      ToastService.showError(AppStrings.of(sheetContext).translate('تعذر إضافة الطفل: ')+e.toString().replaceFirst('StateError: ', ''));
+                    } catch (e, stackTrace) {
+                      debugPrint('Adding child failed: $e\\n$stackTrace');
+                      ToastService.showError(
+                        AppStrings.of(sheetContext).translate('تعذر إضافة الطفل. حاول مرة أخرى.'),
+                      );
                     } finally {
                       if (sheetContext.mounted) setState(() => saving = false);
                     }

@@ -714,11 +714,65 @@ class NotificationService {
     final timestamp = DateTime.now();
 
     String messageText = body;
-    if (messageType == 'image' && messageText.trim().isEmpty) {
-      messageText = _localized(languageCode, '📷 أرسل صورة', '📷 Sent a photo', '📷 Photo envoyée');
-    } else if (messageType == 'file' && messageText.trim().isEmpty) {
-      messageText =
-          '📎 ${notificationData['fileName']?.toString().trim().isNotEmpty == true ? notificationData['fileName'] : _localized(languageCode, 'أرسل ملفاً', 'Sent a file', 'Fichier envoyé')}';
+    final normalizedMessageType = messageType.trim().toLowerCase();
+    final previewText = body.trim();
+    var isKnownAttachmentPreview = false;
+    switch (normalizedMessageType) {
+      case 'image':
+      case 'photo':
+        isKnownAttachmentPreview = previewText == '📷 أرسل صورة' ||
+            previewText == '📷 Sent a photo' ||
+            previewText == '📷 Photo envoyée';
+        break;
+      case 'video':
+        isKnownAttachmentPreview = previewText == '🎬 أرسل فيديو' ||
+            previewText == '🎬 Sent a video' ||
+            previewText == '🎬 Vidéo envoyée';
+        break;
+      case 'audio':
+        isKnownAttachmentPreview = previewText == '🎵 أرسل رسالة صوتية' ||
+            previewText == '🎵 Sent a voice message' ||
+            previewText == '🎵 Message vocal envoyé';
+        break;
+      case 'file':
+        isKnownAttachmentPreview = previewText == '📎 أرسل ملف' ||
+            previewText == '📎 أرسل ملفاً' ||
+            previewText == '📎 Sent a file' ||
+            previewText == '📎 Fichier envoyé';
+        break;
+      case 'location':
+        isKnownAttachmentPreview = previewText == '📍 شارك موقعاً' ||
+            previewText == '📍 Shared a location' ||
+            previewText == '📍 Position partagée';
+        break;
+    }
+    // Keep user captions and message text intact. Only replace an empty body,
+    // a known attachment placeholder, or the server's generic empty-text fallback.
+    final isGenericTextPreview = normalizedMessageType == 'text' &&
+        (previewText.isEmpty || previewText == 'أرسل رسالة جديدة');
+    if (previewText.isEmpty || isKnownAttachmentPreview || isGenericTextPreview) {
+      switch (normalizedMessageType) {
+        case 'text':
+          messageText = _localized(languageCode, 'أرسل رسالة جديدة', 'Sent a new message', 'A envoyé un nouveau message');
+          break;
+        case 'image':
+        case 'photo':
+          messageText = _localized(languageCode, '📷 أرسل صورة', '📷 Sent a photo', '📷 Photo envoyée');
+          break;
+        case 'video':
+          messageText = _localized(languageCode, '🎬 أرسل فيديو', '🎬 Sent a video', '🎬 Vidéo envoyée');
+          break;
+        case 'audio':
+          messageText = _localized(languageCode, '🎵 أرسل رسالة صوتية', '🎵 Sent a voice message', '🎵 Message vocal envoyé');
+          break;
+        case 'file':
+          final fileName = notificationData['fileName']?.toString().trim() ?? '';
+          messageText = '📎 ${fileName.isNotEmpty ? fileName : _localized(languageCode, 'أرسل ملفاً', 'Sent a file', 'Fichier envoyé')}';
+          break;
+        case 'location':
+          messageText = _localized(languageCode, '📍 شارك موقعاً', '📍 Shared a location', '📍 Position partagée');
+          break;
+      }
     }
 
     final messages = <Message>[
@@ -734,7 +788,7 @@ class NotificationService {
 
     StyleInformation style = messagingStyle;
     if (imageUrl.isNotEmpty &&
-        (messageType == 'image' || messageType == 'photo')) {
+        (normalizedMessageType == 'image' || normalizedMessageType == 'photo')) {
       try {
         final response =
             await http.get(Uri.parse(imageUrl)).timeout(const Duration(seconds: 8));

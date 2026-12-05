@@ -36,11 +36,17 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen>{
       await showDialog<void>(context:context,barrierDismissible:false,builder:(_)=>AlertDialog(
         icon:const Icon(Icons.verified_rounded,color:AppColors.primary,size:42),title:Text(_t('تم الدفع والتفعيل')),content: Text('${_t('تم تفعيل')} ${_t(widget.planName)}.\n${_t('المبلغ المخصوم:')} ' + AppStrings.of(context).formatCurrency(widget.price) + '\n${_t('رقم المعاملة')}: ' + (data['transactionId'] ?? '').toString() + '\n${_t('رقم الفاتورة:')} ' + (data['invoiceId'] ?? '').toString()),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(_t('تم')))]));
       if(mounted){ToastService.showSuccess(_t('تم تفعيل الاشتراك بنجاح'));Navigator.pop(context,true);}
-    }on FirebaseFunctionsException catch(e){if(mounted)ToastService.showError(_error(e.code,e.message));}
-    catch(e){if(mounted)ToastService.showError(_t('تعذر إتمام الدفع، حاول مرة أخرى'));}
+    }on FirebaseFunctionsException catch(e){
+      debugPrint('Subscription payment failed (${e.code}): ${e.message}');
+      if(mounted)ToastService.showError(_error(e.code,e.message));
+    }
+    catch(e, stackTrace){
+      debugPrint('Subscription payment failed: $e\n$stackTrace');
+      if(mounted)ToastService.showError(_t('تعذر إتمام الدفع، حاول مرة أخرى'));
+    }
     finally{if(mounted)setState(()=>_processing=false);}
   }
-  String _error(String code,String? message){switch(code){case 'failed-precondition':return message??_t('رصيد المحفظة غير كافٍ أو المحفظة غير مفعلة');case'already-exists':return _t('لديك اشتراك نشط بالفعل');case'not-found':return _t('الباقة المطلوبة غير موجودة');case'unauthenticated':return _t('يجب تسجيل الدخول أولاً');default:return _t('تعذر إتمام عملية الاشتراك');}}
+  String _error(String code,String? message){switch(code){case 'failed-precondition':return _t('رصيد المحفظة غير كافٍ أو المحفظة غير مفعلة');case'already-exists':return _t('لديك اشتراك نشط بالفعل');case'not-found':return _t('الباقة المطلوبة غير موجودة');case'unauthenticated':return _t('يجب تسجيل الدخول أولاً');default:return _t('تعذر إتمام عملية الاشتراك');}}
 
   @override
   Widget build(BuildContext context) {

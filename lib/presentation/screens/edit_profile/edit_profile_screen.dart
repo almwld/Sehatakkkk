@@ -143,8 +143,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (!mounted) return;
       ToastService.showSuccess(_t('تم تحديث الملف الشخصي والبيانات الصحية'));
       Navigator.pop(context, true);
-    } catch (e) {
-      ToastService.showError('${_t('فشل التحديث:')} $e');
+    } catch (_) {
+      ToastService.showError(_t('تعذر تحديث الملف الشخصي. حاول مرة أخرى.'));
     }
 
     if (mounted) {

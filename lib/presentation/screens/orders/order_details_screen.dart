@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 import 'package:sehatak/core/constants/app_colors.dart';
 import 'package:sehatak/core/localization/app_strings.dart';
 import 'package:sehatak/presentation/screens/orders/order_tracking_screen.dart';
@@ -20,6 +21,145 @@ class OrderDetailsScreen extends StatefulWidget {
 
 class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   String _t(String value) => AppStrings.of(context).translate(value);
+  String get _languageCode => AppStrings.of(context).locale.languageCode;
+  String get _statusCode =>
+      (_orderData['status'] ?? 'pending').toString().trim().toLowerCase();
+
+  DateTime? _parseDateTime(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    if (value is num) return DateTime.fromMillisecondsSinceEpoch(value.toInt());
+    if (value is! String || value.trim().isEmpty) return null;
+    final raw = value.trim();
+    final isoDate = DateTime.tryParse(raw);
+    if (isoDate != null) return isoDate;
+    for (final pattern in ['dd/MM/yyyy', 'yyyy/MM/dd', 'dd-MM-yyyy']) {
+      try {
+        return DateFormat(pattern, 'en').parseStrict(raw);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  DateTime? get _orderDate =>
+      _parseDateTime(_orderData['orderDate']) ??
+      _parseDateTime(_orderData['createdAt']) ??
+      _parseDateTime(_orderData['date']);
+
+  String get _dateLabel {
+    final date = _orderDate;
+    if (date != null) {
+      return DateFormat.yMMMd(_languageCode).format(date.toLocal());
+    }
+    final raw = _orderData['date']?.toString().trim();
+    return raw?.isNotEmpty == true ? raw! : _t('غير محدد');
+  }
+
+  String get _timeLabel {
+    final raw = (_orderData['time'] ?? _orderData['orderTime'])?.toString().trim();
+    if (raw?.isNotEmpty == true) {
+      DateTime? parsed;
+      for (final format in [
+        DateFormat('HH:mm', _languageCode),
+        DateFormat('h:mm a', _languageCode),
+        DateFormat('h:mm a', 'en'),
+      ]) {
+        try {
+          parsed = format.parseStrict(raw!);
+          break;
+        } catch (_) {}
+      }
+      return parsed == null
+          ? raw!
+          : DateFormat.jm(_languageCode).format(parsed);
+    }
+    final date = _orderDate;
+    return date == null
+        ? _t('غير محدد')
+        : DateFormat.jm(_languageCode).format(date.toLocal());
+  }
+
+  num _number(dynamic value) {
+    if (value is num) return value;
+    return num.tryParse(value?.toString().trim() ?? '') ?? 0;
+  }
+
+  String _paymentMethodLabel() {
+    final method = (_orderData['paymentMethod'] ??
+            _orderData['payment_method'])
+        ?.toString()
+        .trim()
+        .toLowerCase();
+    switch (method) {
+      case 'wallet':
+        return _t('المحفظة الرقمية');
+      case 'cash':
+      case 'cod':
+      case 'cash_on_delivery':
+      case 'cash-on-delivery':
+        return _t('الدفع عند الاستلام');
+      case null:
+      case '':
+        return _t('غير محدد');
+      default:
+        return _t('أخرى');
+    }
+  }
+
+  String _deliveryMethodLabel() {
+    final raw = _orderData['delivery_method'] ??
+        _orderData['deliveryMethod'] ??
+        _orderData['deliveryType'];
+    final method = raw?.toString().trim().toLowerCase();
+    if (method == null || method.isEmpty) {
+      final delivery = _orderData['delivery'];
+      if (delivery is Map && delivery['required'] == true) {
+        return _t('توصيل');
+      }
+      if (delivery is Map && delivery['required'] == false) {
+        return _t('لا يتطلب توصيلاً');
+      }
+      return _t('غير محدد');
+    }
+    switch (method) {
+      case 'sehatak':
+        return _t('توصيل صحتك');
+      case 'standard':
+        return _t('عادي');
+      case 'express':
+        return _t('سريع');
+      case 'scheduled':
+        return _t('مجدول');
+      default:
+        return _t('أخرى');
+    }
+  }
+
+  String get _deliveryAddress {
+    final delivery = _orderData['delivery'];
+    final nestedAddress = delivery is Map ? delivery['address'] : null;
+    final value = _orderData['address'] ??
+        _orderData['deliveryAddress'] ??
+        nestedAddress;
+    final address = value?.toString().trim() ?? '';
+    return address.isEmpty ? _t('لا يوجد عنوان') : address;
+  }
+
+  String get _deliveryNotes =>
+      (_orderData['notes'] ?? _orderData['deliveryInstructions'])
+              ?.toString()
+              .trim() ??
+          '';
+
+  String _itemDisplayName(Map<String, dynamic> item) {
+    final localized = _languageCode == 'en'
+        ? item['nameEn']?.toString().trim()
+        : _languageCode == 'fr'
+            ? item['nameFr']?.toString().trim()
+            : null;
+    if (localized?.isNotEmpty == true) return localized!;
+    return (item['name'] ?? item['productName'] ?? '').toString();
+  }
 
   Map<String, dynamic> _orderData = {};
   bool _isLoading = true;
@@ -51,15 +191,18 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   }
 
   String _getStatusText(String status) {
-    switch (status) {
+    switch (status.trim().toLowerCase()) {
       case 'pending':
-        return _t('قيد الانتظار');
+        return _t('قيد المعالجة');
       case 'confirmed':
-        return _t('تم التأكيد');
+        return _t('مؤكد');
       case 'preparing':
-        return _t('جاري التجهيز');
+        return _t('جاري التحضير');
+      case 'ready':
+        return _t('جاهز');
       case 'shipping':
-        return _t('قيد التوصيل');
+      case 'delivering':
+        return _t('جاري التوصيل');
       case 'delivered':
         return _t('تم التوصيل');
       case 'cancelled':
@@ -70,14 +213,17 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   }
 
   Color _getStatusColor(String status) {
-    switch (status) {
+    switch (status.trim().toLowerCase()) {
       case 'pending':
         return Colors.orange;
       case 'confirmed':
         return Colors.blue;
       case 'preparing':
         return Colors.purple;
+      case 'ready':
+        return Colors.teal;
       case 'shipping':
+      case 'delivering':
         return Colors.cyan;
       case 'delivered':
         return Colors.green;
@@ -89,14 +235,17 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   }
 
   IconData _getStatusIcon(String status) {
-    switch (status) {
+    switch (status.trim().toLowerCase()) {
       case 'pending':
         return Icons.pending;
       case 'confirmed':
         return Icons.check_circle;
       case 'preparing':
         return Icons.hourglass_empty;
+      case 'ready':
+        return Icons.inventory_2_outlined;
       case 'shipping':
+      case 'delivering':
         return Icons.local_shipping;
       case 'delivered':
         return Icons.done_all;
@@ -154,12 +303,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           width: 50,
                           height: 50,
                           decoration: BoxDecoration(
-                            color: _getStatusColor(_orderData['status']).withOpacity(0.1),
+                            color: _getStatusColor(_statusCode).withOpacity(0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
-                            _getStatusIcon(_orderData['status']),
-                            color: _getStatusColor(_orderData['status']),
+                            _getStatusIcon(_statusCode),
+                            color: _getStatusColor(_statusCode),
                             size: 28,
                           ),
                         ),
@@ -169,16 +318,16 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _getStatusText(_orderData['status']),
+                                _getStatusText(_statusCode),
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: _getStatusColor(_orderData['status']),
+                                  color: _getStatusColor(_statusCode),
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${_t('تم الطلب:')} ${_orderData['date']} ${_orderData['time']}',
+                                '${_t('تم الطلب:')} $_dateLabel $_timeLabel',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -194,7 +343,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                               MaterialPageRoute(
                                 builder: (_) => OrderTrackingScreen(
                                   orderId: widget.orderId,
-                                  deliveryMethod: _orderData['delivery_method'],
+                                  deliveryMethod: _deliveryMethodLabel(),
                                 ),
                               ),
                             );
@@ -239,11 +388,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        _buildInfoRow(_t('رقم الطلب'), _orderData['id'] ?? '', isDark),
-                        _buildInfoRow(_t('التاريخ'), _orderData['date'] ?? '', isDark),
-                        _buildInfoRow(_t('الوقت'), _orderData['time'] ?? '', isDark),
-                        _buildInfoRow(_t('طريقة الدفع'), _orderData['payment_method'] == 'wallet' ? _t('المحفظة الرقمية') : _t('الدفع عند الاستلام'), isDark),
-                        _buildInfoRow(_t('طريقة التوصيل'), _orderData['delivery_method'] == 'sehatak' ? _t('توصيل صحتك') : _t('أخرى'), isDark),
+                        _buildInfoRow(_t('رقم الطلب'), (_orderData['id'] ?? _orderData['orderId'] ?? widget.orderId).toString(), isDark),
+                        _buildInfoRow(_t('التاريخ'), _dateLabel, isDark),
+                        _buildInfoRow(_t('الوقت'), _timeLabel, isDark),
+                        _buildInfoRow(_t('طريقة الدفع'), _paymentMethodLabel(), isDark),
+                        _buildInfoRow(_t('طريقة التوصيل'), _deliveryMethodLabel(), isDark),
                       ],
                     ),
                   ),
@@ -280,7 +429,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                _orderData['address'] ?? _t('لا يوجد عنوان'),
+                                _deliveryAddress,
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: isDark ? Colors.white : Colors.black87,
@@ -289,7 +438,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             ),
                           ],
                         ),
-                        if (_orderData['notes'] != null && _orderData['notes'].toString().isNotEmpty)
+                        if (_deliveryNotes.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Row(
@@ -298,7 +447,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    _orderData['notes'] ?? '',
+                                    _deliveryNotes,
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -339,6 +488,19 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                         ),
                         const SizedBox(height: 12),
                         ...(_orderData['items'] as List<dynamic>? ?? []).map((item) {
+                          final itemData = item is Map
+                              ? Map<String, dynamic>.from(item)
+                              : <String, dynamic>{};
+                          final quantity = _number(itemData['quantity']);
+                          final unitPrice = _number(
+                            itemData['unitPrice'] ?? itemData['price'],
+                          );
+                          final itemTotal = _number(
+                            itemData['total'] ??
+                                itemData['lineTotal'] ??
+                                itemData['totalPrice'] ??
+                                unitPrice * quantity,
+                          );
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.all(8),
@@ -367,7 +529,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        item['name'] ?? '',
+                                        _itemDisplayName(itemData),
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w500,
@@ -376,7 +538,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '${_t('الكمية:')} ${item['quantity']} × ${item['price']} ${AppStrings.of(context).locale.languageCode == 'ar' ? 'ر.ي' : 'YER'}',
+                                        '${_t('الكمية:')} ${quantity.toString()} × ${AppStrings.of(context).formatCurrency(unitPrice)}',
                                         style: TextStyle(
                                           fontSize: 11,
                                           color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -386,7 +548,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                   ),
                                 ),
                                 Text(
-                                  '${item['total']} ${AppStrings.of(context).locale.languageCode == 'ar' ? 'ر.ي' : 'YER'}',
+                                  AppStrings.of(context).formatCurrency(itemTotal),
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
@@ -427,13 +589,13 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        _buildPriceRow(_t('المجموع الفرعي'), _orderData['subtotal'] ?? 0, isDark),
-                        _buildPriceRow(_t('رسوم التوصيل'), _orderData['delivery_fee'] ?? 0, isDark),
-                        _buildPriceRow(_t('الضريبة'), _orderData['tax'] ?? 0, isDark),
+                        _buildPriceRow(_t('المجموع الفرعي'), _number(_orderData['subtotal']).toDouble(), isDark),
+                        _buildPriceRow(_t('رسوم التوصيل'), _number(_orderData['deliveryFee'] ?? _orderData['delivery_fee']).toDouble(), isDark),
+                        _buildPriceRow(_t('الضريبة'), _number(_orderData['tax']).toDouble(), isDark),
                         const Divider(),
                         _buildPriceRow(
                           _t('الإجمالي'),
-                          _orderData['total'] ?? 0,
+                          _number(_orderData['total']).toDouble(),
                           isDark,
                           isBold: true,
                           isTotal: true,
@@ -472,7 +634,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                               MaterialPageRoute(
                                 builder: (_) => OrderTrackingScreen(
                                   orderId: widget.orderId,
-                                  deliveryMethod: _orderData['delivery_method'],
+                                  deliveryMethod: _deliveryMethodLabel(),
                                 ),
                               ),
                             );
@@ -524,7 +686,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     );
   }
 
-  Widget _buildPriceRow(String label, double value, bool isDark, {bool isBold = false, bool isTotal = false}) {
+  Widget _buildPriceRow(String label, num value, bool isDark, {bool isBold = false, bool isTotal = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -539,7 +701,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             ),
           ),
           Text(
-            '${value.toStringAsFixed(2)} ${AppStrings.of(context).locale.languageCode == 'ar' ? 'ر.ي' : 'YER'}',
+            AppStrings.of(context).formatCurrency(value),
             style: TextStyle(
               fontSize: isTotal ? 16 : 13,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
