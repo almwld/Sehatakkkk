@@ -158,7 +158,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
   Future<void> _showAddRecordDialog(BuildContext context) async {
     final title = TextEditingController();
     final doctor = TextEditingController();
-    final type = TextEditingController(text: 'تقارير');
+    final type = TextEditingController(text: _t('تقارير'));
     final desc = TextEditingController();
     bool saving = false;
     try {
@@ -174,7 +174,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
             try {
               final user = _auth.currentUser;
               if (user == null) throw Exception('unauthenticated');
-              await _firestore.collection('medical_records').add({'patientId': user.uid, 'patientName': user.displayName ?? _t('مريض'), 'title': title.text.trim(), 'doctorName': doctor.text.trim(), 'type': type.text.trim(), 'description': desc.text.trim(), 'attachments': [], 'date': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp()});
+              await _firestore.collection('medical_records').add({'patientId': user.uid, 'patientName': user.displayName ?? _t('مريض'), 'title': title.text.trim(), 'doctorName': doctor.text.trim(), 'type': type.text.trim() == _t('تقارير') ? 'تقارير' : type.text.trim(), 'description': desc.text.trim(), 'attachments': [], 'date': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp()});
               if (dialogContext.mounted) Navigator.pop(dialogContext, true);
               if (mounted) ToastService.showSuccess(_t('تمت إضافة الملف الطبي'));
             } catch (_) {
