@@ -467,11 +467,24 @@ class LocalStorageService {
   Future<void> clearAllData() async {
     if (!_isInitialized) await initialize();
 
+    if (_usingPreferencesFallback) {
+      final prefs = await SharedPreferences.getInstance();
+      final conversationKeys = prefs
+          .getKeys()
+          .where((key) => key.startsWith('sehatak_ai_conversation_'))
+          .toList();
+      for (final key in conversationKeys) {
+        await prefs.remove(key);
+      }
+      print('✅ All conversations cleared');
+      return;
+    }
+
     try {
       await _database.delete('conversations');
-      print('✅ All data cleared');
+      print('✅ All conversations cleared');
     } catch (e) {
-      print('❌ Error clearing data: $e');
+      print('❌ Error clearing conversations: $e');
     }
   }
 
