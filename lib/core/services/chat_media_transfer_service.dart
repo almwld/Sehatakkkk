@@ -231,8 +231,15 @@ class ChatMediaTransferService {
   }
 
   Future<List<Map<String, dynamic>>> pendingForChat(String chatId) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return [];
     final db = await _database;
-    return db.query('media_outbox', where: 'chat_id = ? AND status != ?', whereArgs: [chatId, 'sent'], orderBy: 'created_at ASC');
+    return db.query(
+      'media_outbox',
+      where: 'chat_id = ? AND uid = ? AND status != ?',
+      whereArgs: [chatId, uid, 'sent'],
+      orderBy: 'created_at ASC',
+    );
   }
 
   Future<void> processPending() async {
@@ -435,7 +442,7 @@ class ChatMediaTransferService {
     _cancelTokens.remove(id)?.cancel('Cancelled by user');
     final db = await _database;
     final job = await getById(id);
-    if (job != null) {
+    if (job != null && job['uid']?.toString() == FirebaseAuth.instance.currentUser?.uid) {
       final localPath = job['local_path']?.toString();
       await db.delete('media_outbox', where: 'id = ?', whereArgs: [id]);
       if (localPath != null && localPath.isNotEmpty) {
@@ -449,7 +456,7 @@ class ChatMediaTransferService {
     _cancelTokens.remove(id);
     final db = await _database;
     final job = await getById(id);
-    if (job == null) return;
+    if (job == null || job['uid']?.toString() != FirebaseAuth.instance.currentUser?.uid) return;
     await db.update('media_outbox', {
       'status': 'queued',
       'error': null,
