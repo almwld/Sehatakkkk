@@ -438,16 +438,15 @@ class ChatMediaTransferService {
   }
 
   Future<void> cancel(String id) async {
-    _cancelledIds.add(id);
-    _cancelTokens.remove(id)?.cancel('Cancelled by user');
     final db = await _database;
     final job = await getById(id);
-    if (job != null && job['uid']?.toString() == FirebaseAuth.instance.currentUser?.uid) {
-      final localPath = job['local_path']?.toString();
-      await db.delete('media_outbox', where: 'id = ?', whereArgs: [id]);
-      if (localPath != null && localPath.isNotEmpty) {
-        try { await File(localPath).delete(); } catch (_) {}
-      }
+    if (job == null || job['uid']?.toString() != FirebaseAuth.instance.currentUser?.uid) return;
+    _cancelledIds.add(id);
+    _cancelTokens.remove(id)?.cancel('Cancelled by user');
+    final localPath = job['local_path']?.toString();
+    await db.delete('media_outbox', where: 'id = ?', whereArgs: [id]);
+    if (localPath != null && localPath.isNotEmpty) {
+      try { await File(localPath).delete(); } catch (_) {}
     }
   }
 
