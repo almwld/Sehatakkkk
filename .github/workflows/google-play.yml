@@ -3,7 +3,7 @@ name: 📦 Deploy Sehatak to Google Play
 on:
   push:
     branches:
-      - master
+      - release/google-play
     paths-ignore:
       - '**.md'
       - 'docs/**'
