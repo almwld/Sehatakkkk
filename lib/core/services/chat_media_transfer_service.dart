@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
@@ -45,7 +46,9 @@ class ChatMediaTransferService {
   StreamSubscription<dynamic>? _connectivitySub;
   bool _processing = false;
   bool _workerInitialized = false;
+  static const int _maxAttempts = 8;
   final Set<String> _cancelledIds = {};
+  final Map<String, CancelToken> _cancelTokens = {};
 
 
   bool _isCancelled(String id) => _cancelledIds.contains(id);
@@ -55,11 +58,12 @@ class ChatMediaTransferService {
     final root = await getDatabasesPath();
     _db = await openDatabase(
       p.join(root, 'sehatak_chat_outbox.db'),
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE media_outbox (
             id TEXT PRIMARY KEY,
+            uid TEXT NOT NULL,
             chat_id TEXT NOT NULL,
             local_path TEXT NOT NULL,
             type TEXT NOT NULL,
@@ -75,6 +79,7 @@ class ChatMediaTransferService {
             remote_url TEXT,
             error TEXT,
             attempts INTEGER NOT NULL DEFAULT 0,
+            next_retry_at INTEGER,
             client_timestamp INTEGER,
             created_at INTEGER NOT NULL,
             updated_at INTEGER NOT NULL
@@ -91,6 +96,18 @@ class ChatMediaTransferService {
             await db.execute('ALTER TABLE media_outbox ADD COLUMN client_timestamp INTEGER');
             debugPrint('media_outbox migration: added client_timestamp');
           }
+        }
+        if (oldVersion < 3) {
+          final columns = await db.rawQuery('PRAGMA table_info(media_outbox)');
+          final names = columns.map((column) => column['name']).toSet();
+          if (!names.contains('uid')) await db.execute('ALTER TABLE media_outbox ADD COLUMN uid TEXT');
+          if (!names.contains('next_retry_at')) await db.execute('ALTER TABLE media_outbox ADD COLUMN next_retry_at INTEGER');
+          // Legacy queued records did not persist their owner. Do not guess an owner
+          // after an account switch; require those files to be enqueued again.
+          await db.update('media_outbox', {
+            'status': 'failed',
+            'error': 'تعذر تحديد صاحب طلب الرفع القديم؛ أعد اختيار الملف لإرساله بأمان',
+          }, where: 'uid IS NULL AND status != ?', whereArgs: ['sent']);
         }
       },
     );
@@ -149,10 +166,12 @@ class ChatMediaTransferService {
     String? mimeType,
     String? audioDuration,
   }) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('يجب تسجيل الدخول قبل رفع الوسائط');
     if (!await sourceFile.exists()) throw StateError('الملف المحلي غير موجود');
-    final id = '${chatId}_${DateTime.now().microsecondsSinceEpoch}_${sourceFile.uri.pathSegments.last.hashCode.abs()}';
+    final id = '${user.uid}_${chatId}_${DateTime.now().microsecondsSinceEpoch}_${sourceFile.uri.pathSegments.last.hashCode.abs()}';
     final dir = await getApplicationDocumentsDirectory();
-    final mediaDir = Directory(p.join(dir.path, 'sehatak_chat_media', chatId));
+    final mediaDir = Directory(p.join(dir.path, 'sehatak_chat_media', user.uid, chatId));
     await mediaDir.create(recursive: true);
     final rawName = fileName?.trim().isNotEmpty == true ? fileName!.trim() : p.basename(sourceFile.path);
     final safeName = rawName.replaceAll(RegExp(r'[/\\]'), '_');
@@ -162,6 +181,7 @@ class ChatMediaTransferService {
     final db = await _database;
     await db.insert('media_outbox', {
       'id': id,
+      'uid': user.uid,
       'chat_id': chatId,
       'local_path': local.path,
       'type': type,
@@ -174,6 +194,7 @@ class ChatMediaTransferService {
       'status': 'queued',
       'progress': 0.0,
       'attempts': 0,
+      'next_retry_at': null,
       'client_timestamp': now,
       'created_at': now,
       'updated_at': now,
@@ -201,20 +222,36 @@ class ChatMediaTransferService {
       final connectivity = await Connectivity().checkConnectivity();
       if (_isOffline(connectivity)) return;
       final db = await _database;
-      final jobs = await db.query('media_outbox', where: 'status != ?', whereArgs: ['sent'], orderBy: 'created_at ASC', limit: 3);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final jobs = await db.query(
+        'media_outbox',
+        where: "status NOT IN ('sent', 'failed') AND (next_retry_at IS NULL OR next_retry_at <= ?)",
+        whereArgs: [now],
+        orderBy: 'created_at ASC',
+        limit: 4,
+      );
+      final activeUid = FirebaseAuth.instance.currentUser?.uid;
       for (final job in jobs) {
+        // A background worker must never upload another signed-in account's file.
+        if (activeUid == null || job['uid']?.toString() != activeUid) continue;
         try {
           await _process(job);
         } catch (e, st) {
           if (e is MediaUploadCancelled) continue;
           debugPrint('❌ media job ${job['id']} failed: $e');
           debugPrint('$st');
+          final attempts = (job['attempts'] as int? ?? 0) + 1;
+          final exhausted = attempts >= _maxAttempts;
+          final delaySeconds = (2 << (attempts - 1)).clamp(2, 900).toInt();
+          final retryAt = DateTime.now().add(Duration(seconds: delaySeconds)).millisecondsSinceEpoch;
           await db.update('media_outbox', {
-            'status': 'retry',
+            'status': exhausted ? 'failed' : 'retry',
             'error': e.toString(),
-            'attempts': (job['attempts'] as int? ?? 0) + 1,
+            'attempts': attempts,
+            'next_retry_at': exhausted ? null : retryAt,
             'updated_at': DateTime.now().millisecondsSinceEpoch,
           }, where: 'id = ?', whereArgs: [job['id']]);
+          debugPrint('media ${job['id']} failed attempt=$attempts retryIn=${delaySeconds}s exhausted=$exhausted');
         }
       }
     } finally {
@@ -232,6 +269,11 @@ class ChatMediaTransferService {
   Future<void> _process(Map<String, dynamic> job) async {
     final db = await _database;
     final id = job['id'].toString();
+    final ownerUid = job['uid']?.toString() ?? '';
+    final activeUid = FirebaseAuth.instance.currentUser?.uid;
+    if (ownerUid.isEmpty || activeUid != ownerUid) {
+      throw StateError('حساب المستخدم لا يطابق صاحب ملف الوسائط');
+    }
     final localPath = job['local_path']?.toString() ?? '';
     final file = File(localPath);
     if (!await file.exists()) throw StateError('النسخة المحلية للملف لم تعد موجودة');
@@ -273,7 +315,7 @@ class ChatMediaTransferService {
       try {
         upload = await nextcloud.uploadFile(
           file: file,
-          path: 'chats/${job['chat_id']}/${job['folder']}',
+          path: 'users/$ownerUid/chats/${job['chat_id']}/${job['folder']}',
           fileName: job['file_name']?.toString(),
           onProgress: (sent, total) {
             if (total > 0) {
@@ -285,6 +327,7 @@ class ChatMediaTransferService {
             }
           },
           createShare: true,
+          cancelToken: _cancelTokens.putIfAbsent(id, CancelToken.new),
         );
       } catch (e) {
         if (_isCancelled(id)) throw MediaUploadCancelled();
@@ -292,6 +335,7 @@ class ChatMediaTransferService {
       }
       if (_isCancelled(id)) throw MediaUploadCancelled();
 
+      _cancelTokens.remove(id);
       if (upload.success && upload.path != null) {
         remotePath = upload.path;
         // Persist the remote object before share verification. If OCS share
@@ -368,6 +412,7 @@ class ChatMediaTransferService {
 
   Future<void> cancel(String id) async {
     _cancelledIds.add(id);
+    _cancelTokens.remove(id)?.cancel('Cancelled by user');
     final db = await _database;
     final job = await getById(id);
     if (job != null) {
@@ -380,14 +425,17 @@ class ChatMediaTransferService {
   }
 
   Future<void> retry(String id) async {
+    _cancelledIds.remove(id);
+    _cancelTokens.remove(id);
     final db = await _database;
     final job = await getById(id);
     if (job == null) return;
     await db.update('media_outbox', {
       'status': 'queued',
       'error': null,
-      'remote_path': null,
-      'remote_url': null,
+      // Preserve a successful remote PUT so retry resumes at share creation.
+      'attempts': 0,
+      'next_retry_at': null,
       'updated_at': DateTime.now().millisecondsSinceEpoch,
     }, where: 'id = ?', whereArgs: [id]);
     await processPending();
