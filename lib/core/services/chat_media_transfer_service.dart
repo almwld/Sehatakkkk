@@ -47,6 +47,7 @@ class ChatMediaTransferService {
   bool _processing = false;
   bool _workerInitialized = false;
   static const int _maxAttempts = 8;
+  static const int _maxBytes = 250 * 1024 * 1024;
   final Set<String> _cancelledIds = {};
   final Map<String, CancelToken> _cancelTokens = {};
 
@@ -58,7 +59,7 @@ class ChatMediaTransferService {
     final root = await getDatabasesPath();
     _db = await openDatabase(
       p.join(root, 'sehatak_chat_outbox.db'),
-      version: 3,
+      version: 4,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE media_outbox (
@@ -71,6 +72,7 @@ class ChatMediaTransferService {
             preview TEXT NOT NULL,
             file_name TEXT,
             file_size TEXT,
+            file_size_bytes INTEGER NOT NULL,
             mime_type TEXT,
             audio_duration TEXT,
             status TEXT NOT NULL,
@@ -108,6 +110,20 @@ class ChatMediaTransferService {
             'status': 'failed',
             'error': 'تعذر تحديد صاحب طلب الرفع القديم؛ أعد اختيار الملف لإرساله بأمان',
           }, where: 'uid IS NULL AND status != ?', whereArgs: ['sent']);
+        }
+        if (oldVersion < 4) {
+          final columns = await db.rawQuery('PRAGMA table_info(media_outbox)');
+          final names = columns.map((column) => column['name']).toSet();
+          if (!names.contains('file_size_bytes')) {
+            await db.execute('ALTER TABLE media_outbox ADD COLUMN file_size_bytes INTEGER');
+          }
+          final rows = await db.query('media_outbox', where: 'file_size_bytes IS NULL');
+          for (final row in rows) {
+            final localPath = row['local_path']?.toString() ?? '';
+            final localFile = File(localPath);
+            final bytes = localPath.isNotEmpty && await localFile.exists() ? await localFile.length() : 0;
+            await db.update('media_outbox', {'file_size_bytes': bytes}, where: 'id = ?', whereArgs: [row['id']]);
+          }
         }
       },
     );
@@ -169,6 +185,9 @@ class ChatMediaTransferService {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw StateError('يجب تسجيل الدخول قبل رفع الوسائط');
     if (!await sourceFile.exists()) throw StateError('الملف المحلي غير موجود');
+    final fileBytes = await sourceFile.length();
+    if (fileBytes <= 0) throw StateError('الملف فارغ ولا يمكن رفعه');
+    if (fileBytes > _maxBytes) throw StateError('حجم الملف يتجاوز الحد الأقصى 250 MB');
     final id = '${user.uid}_${chatId}_${DateTime.now().microsecondsSinceEpoch}_${sourceFile.uri.pathSegments.last.hashCode.abs()}';
     final dir = await getApplicationDocumentsDirectory();
     final mediaDir = Directory(p.join(dir.path, 'sehatak_chat_media', user.uid, chatId));
@@ -188,7 +207,8 @@ class ChatMediaTransferService {
       'folder': folder,
       'preview': preview,
       'file_name': safeName,
-      'file_size': fileSize,
+      'file_size': fileSize ?? fileBytes.toString(),
+      'file_size_bytes': fileBytes,
       'mime_type': mimeType,
       'audio_duration': audioDuration,
       'status': 'queued',
