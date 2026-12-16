@@ -70,11 +70,56 @@ class MedicalReportModel {
   });
 
   String get statusLabel {
-    switch (status) {
-      case 'مكتمل':
-        return '✅ مكتمل';
+    switch (status.trim().toLowerCase()) {
+      case 'pending':
+      case 'قيد الانتظار':
+        return 'قيد الانتظار';
+      case 'pending_review':
+      case 'pending-review':
+      case 'pending review':
+      case 'under_review':
+      case 'under-review':
+      case 'under review':
       case 'قيد المراجعة':
-        return '🔄 قيد المراجعة';
+        return 'قيد المراجعة';
+      case 'confirmed':
+      case 'مؤكد':
+        return 'مؤكد';
+      case 'inprogress':
+      case 'in_progress':
+      case 'in-progress':
+      case 'in progress':
+      case 'قيد التنفيذ':
+        return 'قيد التنفيذ';
+      case 'labrequired':
+      case 'lab_required':
+      case 'lab-required':
+      case 'lab required':
+        return 'الفحوصات مطلوبة';
+      case 'labdone':
+      case 'lab_done':
+      case 'lab-done':
+      case 'lab done':
+        return 'نتيجة الفحص جاهزة';
+      case 'prescription':
+        return 'تم إصدار الوصفة';
+      case 'completed':
+      case 'مكتمل':
+        return 'مكتمل';
+      case 'new':
+      case 'جديد':
+        return 'جديد';
+      case 'cancelled':
+      case 'canceled':
+      case 'ملغي':
+        return 'ملغي';
+      case 'rejected':
+      case 'مرفوض':
+        return 'مرفوض';
+      case '':
+      case 'unknown':
+      case 'غير محدد':
+        return 'غير محدد';
       default:
         return status;
     }
@@ -105,11 +150,16 @@ class MedicationReportModel {
   });
 
   String get statusLabel {
-    switch (status) {
+    switch (status.trim().toLowerCase()) {
+      case 'active':
       case 'نشط':
-        return '🟢 نشط';
+        return 'نشط';
+      case 'inactive':
+      case 'غير نشط':
+        return 'غير نشط';
+      case 'completed':
       case 'مكتمل':
-        return '✅ مكتمل';
+        return 'مكتمل';
       default:
         return status;
     }

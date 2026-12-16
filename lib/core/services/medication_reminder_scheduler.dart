@@ -32,6 +32,32 @@ class MedicationReminderScheduler {
 
   int _id(String medicationId, int index) => '${medicationId}_$index'.hashCode & 0x7fffffff;
 
+  String _localizedMedicationName(
+    Map<String, dynamic> medication,
+    String languageCode,
+    String fallback,
+  ) {
+    final suffix = languageCode == 'fr' ? 'Fr' : 'En';
+    final localized = medication['name$suffix']?.toString().trim() ?? '';
+    return localized.isNotEmpty ? localized : fallback;
+  }
+
+  String _localizedReminderText(
+    String languageCode, {
+    required String ar,
+    required String en,
+    required String fr,
+  }) {
+    switch (languageCode) {
+      case 'en':
+        return en;
+      case 'fr':
+        return fr;
+      default:
+        return ar;
+    }
+  }
+
   List<String> _times(Map<String, dynamic> medication) {
     final raw = medication['times'] ?? medication['scheduleTimes'];
     if (raw is List) return raw.whereType<String>().where((e) => e.trim().isNotEmpty).toList();
@@ -96,9 +122,34 @@ class MedicationReminderScheduler {
   Future<void> scheduleMedication({required Map<String, dynamic> medication}) async {
     await initialize();
     final medicationId = medication['id']?.toString();
-    final name = medication['name']?.toString().trim();
-    if (medicationId == null || name == null || name.isEmpty || medication['active'] == false) return;
+    final rawName = medication['name']?.toString().trim();
+    if (medicationId == null || rawName == null || rawName.isEmpty || medication['active'] == false) return;
     if (medication['reminderEnabled'] == false) { await cancelMedication(medicationId); return; }
+
+    final prefs = await SharedPreferences.getInstance();
+    final savedLanguage = prefs.getString('app_locale_code');
+    final languageCode = savedLanguage == 'en' || savedLanguage == 'fr'
+        ? savedLanguage!
+        : 'ar';
+    final name = _localizedMedicationName(medication, languageCode, rawName);
+    final notificationTitle = _localizedReminderText(
+      languageCode,
+      ar: 'حان وقت الدواء 💊',
+      en: 'Time to take your medicine 💊',
+      fr: 'C’est l’heure de prendre votre médicament 💊',
+    );
+    final channelName = _localizedReminderText(
+      languageCode,
+      ar: 'صحتك - تذكير الأدوية',
+      en: 'Sehatak - Medication reminders',
+      fr: 'Sehatak - Rappels de médicaments',
+    );
+    final channelDescription = _localizedReminderText(
+      languageCode,
+      ar: 'تنبيهات دقيقة لمواعيد تناول الأدوية',
+      en: 'Timely reminders for taking your medicines',
+      fr: 'Rappels précis pour la prise de vos médicaments',
+    );
 
     await cancelMedication(medicationId);
     final start = _dateValue(medication['startDate']) ?? DateTime.now();
@@ -120,21 +171,21 @@ class MedicationReminderScheduler {
       final scheduled = tz.TZDateTime.from(next, tz.local);
       await _notifications.zonedSchedule(
         id,
-        'حان وقت الدواء 💊',
+        notificationTitle,
         '$name${dose.isNotEmpty ? ' — $dose' : ''}',
         scheduled,
-        const NotificationDetails(
+        NotificationDetails(
           android: AndroidNotificationDetails(
             'sehatak_medications_v3',
-            'صحتك - تذكير الأدوية',
-            channelDescription: 'تنبيهات دقيقة لمواعيد تناول الأدوية',
+            channelName,
+            channelDescription: channelDescription,
             importance: Importance.max,
             priority: Priority.high,
             playSound: true,
             enableVibration: true,
-            sound: RawResourceAndroidNotificationSound('notification'),
+            sound: const RawResourceAndroidNotificationSound('notification'),
           ),
-          iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBadge: true),
+          iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBadge: true),
         ),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,

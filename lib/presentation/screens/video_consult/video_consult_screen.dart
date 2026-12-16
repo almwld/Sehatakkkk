@@ -55,7 +55,7 @@ class _VideoConsultScreenState extends State<VideoConsultScreen> {
                 child: const Center(child: Text('👨‍⚕️', style: TextStyle(fontSize: 80))),
               ),
               const SizedBox(height: 20),
-              const Text('د. حسن رضا', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+              Text(_t(context, 'طبيب'), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
               Text(_t(context, 'طبيب عام • متصل'), style: const TextStyle(color: Colors.white60, fontSize: 13)),
               const SizedBox(height: 6),
               Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), decoration: BoxDecoration(color: AppColors.success.withOpacity(0.2), borderRadius: BorderRadius.circular(12)), child: Text(_formattedTime, style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.bold, fontSize: 14))),

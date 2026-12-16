@@ -241,10 +241,9 @@ class _WalletScreenState extends State<WalletScreen> {
             final date = created is Timestamp ? created.toDate() : null;
             final dateLabel = date == null
                 ? _t('التاريخ غير متوفر')
-                : DateFormat(
-                    'yyyy/MM/dd - HH:mm',
+                : DateFormat.yMMMd(
                     AppStrings.of(context).locale.languageCode,
-                  ).format(date.toLocal());
+                  ).add_jm().format(date.toLocal());
             final title = _transactionTitle(data);
             return ListTile(
               leading:Icon(isCredit?Icons.arrow_downward_rounded:Icons.arrow_upward_rounded,color:isCredit?Colors.green:Colors.red),

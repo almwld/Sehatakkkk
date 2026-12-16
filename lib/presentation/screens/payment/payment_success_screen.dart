@@ -99,8 +99,8 @@ class PaymentSuccessScreen extends StatelessWidget {
                   const Divider(height: 24),
                   _buildReceiptRow(
                     t('تاريخ العملية'),
-                    DateFormat('yyyy/MM/dd - hh:mm a', strings.locale.languageCode).format(
-                      transaction.createdAt,
+                    DateFormat.yMMMd(strings.locale.languageCode).add_jm().format(
+                      transaction.createdAt.toLocal(),
                     ),
                     isDark,
                   ),
