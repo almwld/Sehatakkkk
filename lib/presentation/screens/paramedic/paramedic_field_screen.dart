@@ -121,7 +121,7 @@ class _ParamedicFieldScreenState extends State<ParamedicFieldScreen> {
           _field(_name,_t('اسم المسعف')),_field(_phone,_t('رقم الهاتف'),type:TextInputType.phone),
           _field(_area,_t('منطقة/مناطق الخدمة'),hint:_t('مثال: حدة، الصافية، صنعاء')),_field(_address,_t('عنوان نقطة التواجد الحالية')),
           _field(_vehicle,_t('نوع المركبة/سيارة الإسعاف')),_field(_plate,_t('رقم اللوحة')),
-          _field(_skills,_t('المهارات والشهادات'),hint:'BLS, ACLS, advanced first aid'),
+          _field(_skills,_t('المهارات والشهادات'),hint:_t('مثال: دعم الحياة الأساسي (BLS)، دعم الحياة القلبي المتقدم (ACLS)، الإسعافات الأولية المتقدمة')),
           const SizedBox(height:8),
           OutlinedButton.icon(onPressed:_locating?null:_useGps,icon:_locating?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.my_location),label:Text(_locating?_t('جارٍ تحديد الموقع...'):_t('تحديث موقع التواجد عبر GPS'))),
           if(_location!=null) Padding(padding:const EdgeInsets.only(top:8),child:Text('${_t('الموقع')}: ${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}')),
