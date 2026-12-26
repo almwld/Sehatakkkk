@@ -2137,6 +2137,7 @@ class AppStrings {
       'نوع المركبة/سيارة الإسعاف': ['Vehicle / ambulance type', 'Type de véhicule / ambulance'],
       'رقم اللوحة': ['Plate number', 'Numéro d’immatriculation'],
       'المهارات والشهادات': ['Skills and certifications', 'Compétences et certifications'],
+      'مثال: دعم الحياة الأساسي (BLS)، دعم الحياة القلبي المتقدم (ACLS)، الإسعافات الأولية المتقدمة': ['Example: BLS, ACLS, advanced first aid', 'Ex. : BLS, ACLS et premiers secours avancés'],
       'جارٍ تحديد الموقع...': ['Locating...', 'Localisation...'],
       'تحديث موقع التواجد عبر GPS': ['Update current location via GPS', 'Mettre à jour la position via GPS'],
       'حفظ وتحديث حالة التواجد': ['Save and update availability', 'Enregistrer et mettre à jour la disponibilité'],
