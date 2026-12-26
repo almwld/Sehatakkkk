@@ -118,8 +118,18 @@ class _PharmacyMarketplaceScreenState extends State<PharmacyMarketplaceScreen>
 
   List<String> get _categories {
     if (_tab == 0) return const ['الكل', 'مفتوحة الآن', 'توصيل'];
-    if (_tab == 3)
-      return const ['الكل', 'جديد', 'قيد التجهيز', 'قيد التوصيل', 'مكتمل'];
+    if (_tab == 3) {
+      return const [
+        'الكل',
+        'جديد',
+        'مؤكد',
+        'قيد التجهيز',
+        'جاهز',
+        'قيد التوصيل',
+        'مكتمل',
+        'ملغي',
+      ];
+    }
     final values = _products
         .map((p) => '${p['category'] ?? ''}'.trim())
         .where((v) => v.isNotEmpty)
@@ -128,6 +138,17 @@ class _PharmacyMarketplaceScreenState extends State<PharmacyMarketplaceScreen>
       ..sort();
     return ['الكل', ...values];
   }
+
+
+  String _categoryLabel(String category) {
+    for (final product in _products) {
+      if ('${product['category'] ?? ''}'.trim() == category) {
+        return _field(product, 'category', fallback: _t(category));
+      }
+    }
+    return _t(category);
+  }
+
 
   String _searchText(Map<String, dynamic> p) => [
         p['name'],
@@ -138,8 +159,15 @@ class _PharmacyMarketplaceScreenState extends State<PharmacyMarketplaceScreen>
         p['genericNameFr'],
         p['activeIngredient'],
         p['category'],
+        p['categoryEn'],
+        p['categoryFr'],
         p['sellerName'],
-        p['companyName']
+        p['companyName'],
+        _field(p, 'name'),
+        _field(p, 'genericName'),
+        _field(p, 'category'),
+        _field(p, 'sellerName'),
+        _field(p, 'companyName')
       ].map((v) => '${v ?? ''}').join(' ').toLowerCase();
 
   List<Map<String, dynamic>> get _visibleProducts {
@@ -175,8 +203,12 @@ class _PharmacyMarketplaceScreenState extends State<PharmacyMarketplaceScreen>
       final categoryOk = _category == 'الكل' ||
           (_category == 'مفتوحة الآن' && open) ||
           (_category == 'توصيل' && delivery);
-      final text = '${p['name'] ?? ''} ${p['address'] ?? ''} ${p['city'] ?? ''}'
-          .toLowerCase();
+      final text = [
+        p['name'], p['nameEn'], p['nameFr'],
+        p['address'], p['addressEn'], p['addressFr'],
+        p['city'], p['cityEn'], p['cityFr'],
+        _field(p, 'name'), _field(p, 'address'), _field(p, 'city'),
+      ].map((value) => '${value ?? ''}').join(' ').toLowerCase();
       return categoryOk && (q.isEmpty || text.contains(q));
     }).toList();
   }
@@ -194,13 +226,17 @@ class _PharmacyMarketplaceScreenState extends State<PharmacyMarketplaceScreen>
   }
 
   String _statusLabel(String status) {
-    switch (status.toLowerCase()) {
+    switch (status.trim().toLowerCase()) {
       case 'pending':
       case 'new':
         return 'جديد';
+      case 'confirmed':
+        return 'مؤكد';
       case 'processing':
       case 'preparing':
         return 'قيد التجهيز';
+      case 'ready':
+        return 'جاهز';
       case 'shipped':
       case 'out_for_delivery':
       case 'delivering':
@@ -208,8 +244,11 @@ class _PharmacyMarketplaceScreenState extends State<PharmacyMarketplaceScreen>
       case 'completed':
       case 'delivered':
         return 'مكتمل';
+      case 'cancelled':
+      case 'canceled':
+        return 'ملغي';
       default:
-        return status.isEmpty ? 'غير محدد' : status;
+        return status.trim().isEmpty ? 'غير محدد' : status.trim();
     }
   }
 
@@ -307,7 +346,7 @@ class _PharmacyMarketplaceScreenState extends State<PharmacyMarketplaceScreen>
                 itemBuilder: (_, i) {
                   final c = _categories[i];
                   return ChoiceChip(
-                      label: Text(_t(c)), 
+                      label: Text(_categoryLabel(c)), 
                       selected: _category == c,
                       onSelected: (_) => setState(() => _category = c));
                 })),

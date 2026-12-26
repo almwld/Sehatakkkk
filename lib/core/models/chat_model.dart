@@ -78,11 +78,23 @@ class ChatModel extends Equatable {
     return '';
   }
 
-  String getDisplayName(String userId) {
+  String getDisplayName(
+    String userId, {
+    String languageCode = 'ar',
+  }) {
     if (isGroup) return groupName ?? 'مجموعة';
     final otherId = _otherParticipantId(userId);
     final details = participantDetails[otherId];
     if (details is Map) {
+      final localizedValue = languageCode == 'en'
+          ? details['nameEn']
+          : languageCode == 'fr'
+              ? details['nameFr']
+              : null;
+      final localizedName = localizedValue?.toString().trim();
+      if (localizedName != null && localizedName.isNotEmpty) {
+        return localizedName;
+      }
       final name = details['name']?.toString().trim();
       if (name != null && name.isNotEmpty) return name;
     }

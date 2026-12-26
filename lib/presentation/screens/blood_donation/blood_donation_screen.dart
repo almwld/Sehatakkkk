@@ -294,8 +294,8 @@ class _BloodDonationScreenState extends State<BloodDonationScreen> {
       _nameController.clear();
       _phoneController.clear();
       _ageController.clear();
-    } catch (e) {
-      ToastService.showError('❌ ${_t('خطأ:')} $e');
+    } catch (_) {
+      ToastService.showError(_t('تعذر تسجيل طلب التبرع بالدم. حاول مرة أخرى.'));
     }
 
     setState(() => _isLoading = false);

@@ -247,6 +247,26 @@ class _HealthDashboardState extends State<HealthDashboard>
     }
   }
 
+  String _formatAppointmentTime(String value) {
+    final match =
+        RegExp(r'^(\d{1,2}):(\d{2})\s*([صم])$').firstMatch(value.trim());
+    if (match == null) return value;
+
+    var hour = int.parse(match.group(1)!);
+    final minute = int.parse(match.group(2)!);
+    final isPm = match.group(3) == 'م';
+    if (isPm && hour < 12) hour += 12;
+    if (!isPm && hour == 12) hour = 0;
+
+    return TimeOfDay(hour: hour, minute: minute).format(context);
+  }
+
+  String _formatDate(String value) {
+    final date = DateTime.tryParse(value.trim());
+    if (date == null) return value;
+    return MaterialLocalizations.of(context).formatMediumDate(date);
+  }
+
   // ✅ دالة عرض الأيقونة - بدون حاويات
   Widget _buildIcon(String path, {double size = 48, Color? color}) {
     return Image.asset(
@@ -657,7 +677,7 @@ class _HealthDashboardState extends State<HealthDashboard>
                   title: _t(metric['label'] as String),
                   icon: metric['icon'] as String,
                   color: metric['color'] as Color,
-                  value: metric['value'] as String,
+                  value: _t(metric['value'] as String),
                   unit: _t(metric['unit'] as String),
                   data: metric['data'] as List<dynamic>,
                 ),
@@ -699,7 +719,7 @@ class _HealthDashboardState extends State<HealthDashboard>
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  metric['value'] as String,
+                  _t(metric['value'] as String),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -962,7 +982,7 @@ class _HealthDashboardState extends State<HealthDashboard>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${record['lab']} • ${record['date']}',
+                      '${record['lab']} • ${_formatDate(record['date'] as String)}',
                       style: TextStyle(
                         fontSize: 11,
                         color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -1034,7 +1054,7 @@ class _HealthDashboardState extends State<HealthDashboard>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${_t(appointment['specialty'] as String)} • ${appointment['date']}',
+                      '${_t(appointment['specialty'] as String)} • ${_formatDate(appointment['date'] as String)}',
                       style: TextStyle(
                         fontSize: 11,
                         color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -1042,7 +1062,7 @@ class _HealthDashboardState extends State<HealthDashboard>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      appointment['time'] as String,
+                      _formatAppointmentTime(appointment['time'] as String),
                       style: TextStyle(
                         fontSize: 11,
                         color: AppColors.primary,
