@@ -5181,6 +5181,7 @@ class AppStrings {
       'توثيق حساب المسعف': ['Paramedic account verification', 'Vérification du compte ambulancier'],
       'للتسجيل كمسعف معتمد في منصة صحتك، يجب تقديم المستندات التالية لإثبات الأهلية.': ['To register as a verified paramedic on Sehatak, submit the following documents to confirm your eligibility.', 'Pour vous inscrire comme ambulancier agréé sur Sehatak, fournissez les documents suivants afin de confirmer votre admissibilité.'],
       'شهادة دورة الإسعافات الأولية المتقدمة': ['Advanced first-aid course certificate', 'Certificat de formation avancée aux premiers secours'],
+      'مثال: دعم الحياة الأساسي (BLS)، دعم الحياة القلبي المتقدم (ACLS)، الإسعافات الأولية المتقدمة': ['Example: BLS, ACLS, advanced first aid', 'Ex. : BLS, ACLS et premiers secours avancés'],
       'من جهة معتمدة (الهلال الأحمر، منظمة الصحة)': ['From an accredited organization (Red Crescent or health organization)', 'Délivré par un organisme agréé (Croissant-Rouge ou organisation de santé)'],
       'شهادة BLS أو ACLS': ['BLS or ACLS certificate', 'Certificat BLS ou ACLS'],
       'Basic Life Support أو Advanced Cardiac Life Support': ['Basic Life Support or Advanced Cardiac Life Support', 'Assistance vitale de base ou réanimation cardiaque avancée'],
