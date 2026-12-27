@@ -325,7 +325,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> with WidgetsBindingObse
     final local = job['local_path']?.toString() ?? '';
     final status = job['status']?.toString() ?? 'queued';
     final progress = (job['progress'] as num?)?.toDouble() ?? 0.0;
-    final uploadStatus = status == 'retry'
+    final uploadStatus = status == 'retry' || status == 'failed'
         ? 'failed'
         : status == 'queued'
             ? 'pending'
@@ -346,15 +346,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> with WidgetsBindingObse
       'fileMimeType': job['mime_type'],
       'audioDuration': job['audio_duration'],
       'isLocal': true,
-      'isSending': status != 'retry',
-      'isUploading':
-          status == 'uploading' || status == 'queued' || status == 'retry',
-      'hasError': status == 'retry',
+      'isSending': status != 'retry' && status != 'failed',
+      'isUploading': status == 'uploading' || status == 'queued' || status == 'retry',
+      'hasError': status == 'retry' || status == 'failed',
       'uploadStatus': uploadStatus,
       'uploadProgress': progress,
       'outboxId': job['id'],
       'timestamp': job['created_at'] ?? DateTime.now().toIso8601String(),
       'onRetry': () async {
+        if ((job['uid']?.toString() ?? '').isEmpty) {
+          ToastService.showError(_t('هذا المرفق قديم؛ أعد اختياره لإرساله بأمان.'));
+          return;
+        }
         await ChatMediaTransferService.instance.retry(job['id'].toString());
         if (mounted) await _loadPendingMedia();
       },
