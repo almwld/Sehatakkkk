@@ -22,9 +22,85 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final value = localizedField(data, field, strings.locale, fallback: fallback);
     final type = data['type']?.toString() ?? '';
     if (type == 'new_message' || type == 'chat_message' || type == 'message') {
+      if (field != 'body') return value;
+      final nested = data['data'];
+      final payload = nested is Map
+          ? Map<String, dynamic>.from(nested)
+          : <String, dynamic>{};
+      final messageType = (data['messageType'] ?? payload['messageType'])
+              ?.toString()
+              .trim()
+              .toLowerCase() ??
+          '';
+      final bodyText = value.trim();
+      final preview = _chatPreviewFallback(messageType);
+      final isGenericPreview =
+          bodyText.isEmpty || _isKnownChatPreview(messageType, bodyText);
+      if (messageType == 'file' && isGenericPreview) {
+        final fileName = (data['fileName'] ?? payload['fileName'])
+                ?.toString()
+                .trim() ??
+            '';
+        if (fileName.isNotEmpty) return '📎 $fileName';
+      }
+      if (messageType == 'text' &&
+          (bodyText.isEmpty || bodyText == 'أرسل رسالة جديدة')) {
+        return strings.translate('أرسل رسالة جديدة');
+      }
+      if (preview.isNotEmpty && isGenericPreview) {
+        return strings.translate(preview);
+      }
+      // Preserve captions, message text, and sender-provided content verbatim.
       return value;
     }
     return value.isEmpty ? value : strings.translate(value);
+  }
+
+  String _chatPreviewFallback(String messageType) {
+    switch (messageType) {
+      case 'image':
+      case 'photo':
+        return '📷 أرسل صورة';
+      case 'video':
+        return '🎬 أرسل فيديو';
+      case 'audio':
+        return '🎵 أرسل رسالة صوتية';
+      case 'file':
+        return '📎 أرسل ملف';
+      case 'location':
+        return '📍 شارك موقعاً';
+      default:
+        return '';
+    }
+  }
+
+  bool _isKnownChatPreview(String messageType, String body) {
+    switch (messageType) {
+      case 'image':
+      case 'photo':
+        return body == '📷 أرسل صورة' ||
+            body == '📷 Sent a photo' ||
+            body == '📷 Photo envoyée';
+      case 'video':
+        return body == '🎬 أرسل فيديو' ||
+            body == '🎬 Sent a video' ||
+            body == '🎬 Vidéo envoyée';
+      case 'audio':
+        return body == '🎵 أرسل رسالة صوتية' ||
+            body == '🎵 Sent a voice message' ||
+            body == '🎵 Message vocal envoyé';
+      case 'file':
+        return body == '📎 أرسل ملف' ||
+            body == '📎 أرسل ملفاً' ||
+            body == '📎 Sent a file' ||
+            body == '📎 Fichier envoyé';
+      case 'location':
+        return body == '📍 شارك موقعاً' ||
+            body == '📍 Shared a location' ||
+            body == '📍 Position partagée';
+      default:
+        return false;
+    }
   }
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
@@ -90,23 +166,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     if (difference.inMinutes < 60) {
       final count = difference.inMinutes;
-      if (languageCode == 'en') return '$count min ago';
-      if (languageCode == 'fr') return 'Il y a $count min';
+      if (languageCode == 'en') return '$count ${count == 1 ? 'minute' : 'minutes'} ago';
+      if (languageCode == 'fr') return 'Il y a $count ${count == 1 ? 'minute' : 'minutes'}';
       return _formatArabicRelativeTime(count, 'minute');
     }
     if (difference.inHours < 24) {
       final count = difference.inHours;
-      if (languageCode == 'en') return '$count hr ago';
-      if (languageCode == 'fr') return 'Il y a $count h';
+      if (languageCode == 'en') return '$count ${count == 1 ? 'hour' : 'hours'} ago';
+      if (languageCode == 'fr') return 'Il y a $count ${count == 1 ? 'heure' : 'heures'}';
       return _formatArabicRelativeTime(count, 'hour');
     }
     if (difference.inDays < 7) {
       final count = difference.inDays;
-      if (languageCode == 'en') return '$count day${count == 1 ? '' : 's'} ago';
+      if (languageCode == 'en') return '$count ${count == 1 ? 'day' : 'days'} ago';
       if (languageCode == 'fr') return 'Il y a $count ${count == 1 ? 'jour' : 'jours'}';
       return _formatArabicRelativeTime(count, 'day');
     }
-    return DateFormat('yyyy/MM/dd - HH:mm', languageCode).format(date);
+    return DateFormat.yMMMd(languageCode).add_jm().format(date.toLocal());
   }
 
   String _formatArabicRelativeTime(int count, String unit) {
@@ -117,21 +193,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ? 'دقيقتين'
               : count <= 10
                   ? '$count دقائق'
-                  : 'دقيقة',
+                  : '$count دقيقة',
       'hour' => count == 1
           ? 'ساعة'
           : count == 2
               ? 'ساعتين'
               : count <= 10
                   ? '$count ساعات'
-                  : 'ساعة',
+                  : '$count ساعة',
       _ => count == 1
           ? 'يوم'
           : count == 2
               ? 'يومين'
               : count <= 10
                   ? '$count أيام'
-                  : 'يوم',
+                  : '$count يوماً',
     };
     return 'منذ $phrase';
   }

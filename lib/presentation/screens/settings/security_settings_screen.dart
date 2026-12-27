@@ -52,7 +52,8 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
         (_) => false,
       );
     } catch (e) {
-      if (mounted) ToastService.showError('${_t('تعذر تسجيل الخروج:')} $e');
+      debugPrint('Sign-out failed: $e');
+      if (mounted) ToastService.showError(_t('تعذر تسجيل الخروج'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -91,9 +92,11 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
         (_) => false,
       );
     } on FirebaseFunctionsException catch (e) {
-      if (mounted) ToastService.showError('${_t('تعذر إبطال الجلسات:')} ${e.message ?? e.code}');
-    } catch (e) {
-      if (mounted) ToastService.showError('${_t('تعذر إبطال الجلسات:')} $e');
+      debugPrint('Session revocation failed (${e.code}): ${e.message}');
+      if (mounted) ToastService.showError(_t('تعذر إبطال الجلسات'));
+    } catch (e, stackTrace) {
+      debugPrint('Session revocation failed: $e\n$stackTrace');
+      if (mounted) ToastService.showError(_t('تعذر إبطال الجلسات'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -134,9 +137,11 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
         (_) => false,
       );
     } on FirebaseFunctionsException catch (e) {
-      if (mounted) ToastService.showError('${_t('تعذر حذف الحساب:')} ${e.message ?? e.code}');
-    } catch (e) {
-      if (mounted) ToastService.showError('${_t('تعذر حذف الحساب:')} $e');
+      debugPrint('Account deletion failed (${e.code}): ${e.message}');
+      if (mounted) ToastService.showError(_t('تعذر حذف الحساب'));
+    } catch (e, stackTrace) {
+      debugPrint('Account deletion failed: $e\n$stackTrace');
+      if (mounted) ToastService.showError(_t('تعذر حذف الحساب'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -126,7 +126,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: color.withOpacity(.1), borderRadius: BorderRadius.circular(8)), child: Text(typeLabel, style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w600))), const Spacer(), Text(DateFormat('dd/MM/yyyy').format(date), style: const TextStyle(fontSize: 10, color: AppColors.grey))]),
+            Row(children: [Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: color.withOpacity(.1), borderRadius: BorderRadius.circular(8)), child: Text(typeLabel, style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w600))), const Spacer(), Text(DateFormat.yMMMd(AppStrings.of(context).locale.languageCode).format(date), style: const TextStyle(fontSize: 10, color: AppColors.grey))]),
             const SizedBox(height: 8),
             Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
@@ -158,7 +158,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
   Future<void> _showAddRecordDialog(BuildContext context) async {
     final title = TextEditingController();
     final doctor = TextEditingController();
-    final type = TextEditingController(text: 'تقارير');
+    final type = TextEditingController(text: _t('تقارير'));
     final desc = TextEditingController();
     bool saving = false;
     try {
@@ -174,7 +174,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
             try {
               final user = _auth.currentUser;
               if (user == null) throw Exception('unauthenticated');
-              await _firestore.collection('medical_records').add({'patientId': user.uid, 'patientName': user.displayName ?? _t('مريض'), 'title': title.text.trim(), 'doctorName': doctor.text.trim(), 'type': type.text.trim(), 'description': desc.text.trim(), 'attachments': [], 'date': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp()});
+              await _firestore.collection('medical_records').add({'patientId': user.uid, 'patientName': user.displayName ?? _t('مريض'), 'title': title.text.trim(), 'doctorName': doctor.text.trim(), 'type': type.text.trim() == _t('تقارير') ? 'تقارير' : type.text.trim(), 'description': desc.text.trim(), 'attachments': [], 'date': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp()});
               if (dialogContext.mounted) Navigator.pop(dialogContext, true);
               if (mounted) ToastService.showSuccess(_t('تمت إضافة الملف الطبي'));
             } catch (_) {

@@ -190,6 +190,11 @@ class _MessageBubbleState extends State<MessageBubble> {
         return _withStatus(_buildLocation(m, dark));
       case 'system':
         return _buildSystem(m);
+      case 'deleted':
+        return _buildSystem({
+          ...m,
+          'text': _t('تم حذف هذه الرسالة'),
+        });
       default:
         return _buildText(m, dark);
     }

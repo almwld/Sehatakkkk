@@ -42,8 +42,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ToastService.showSuccess(_t('تم إرسال رابط إعادة التعيين إلى بريدك الإلكتروني'));
                 if (mounted) Navigator.pop(context);
               } on FirebaseAuthException catch (e) {
-                ToastService.showError(e.message ?? _t('تعذر إرسال رابط إعادة التعيين'));
-              } catch (_) { ToastService.showError(_t('تعذر إرسال رابط إعادة التعيين')); }
+                debugPrint('Password reset failed (${e.code}): ${e.message}');
+                ToastService.showError(_t('تعذر إرسال رابط إعادة التعيين'));
+              } catch (e, stackTrace) {
+                debugPrint('Password reset failed: $e\n$stackTrace');
+                ToastService.showError(_t('تعذر إرسال رابط إعادة التعيين'));
+              }
             },
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
             child: Text(_t('إرسال')),

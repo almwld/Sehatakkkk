@@ -122,8 +122,10 @@ class _HospitalStaffAffiliationsScreenState extends State<HospitalStaffAffiliati
       await action();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
     } on FirebaseFunctionsException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? _t('تعذر تنفيذ العملية'))));
-    } catch (_) {
+      debugPrint('Hospital staff action failed (${e.code}): ${e.message}');
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('تعذر تنفيذ العملية'))));
+    } catch (e, stackTrace) {
+      debugPrint('Hospital staff action failed: $e\n$stackTrace');
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('تعذر تنفيذ العملية'))));
     } finally { if (mounted) setState(() => _busy = false); }
   }

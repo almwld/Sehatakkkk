@@ -105,6 +105,83 @@ class AppStrings {
 
   /// Translates a literal Arabic UI label without network access. Unknown and
   /// user-generated content is intentionally preserved.
+  /// Formats a child's age in the active UI language.
+  /// The source model keeps numeric age values; wording belongs to the UI locale.
+  String formatChildAge({required int ageInMonths, required int ageInDays}) {
+    final months = ageInMonths < 0 ? 0 : ageInMonths;
+    if (months < 1) {
+      final days = ageInDays < 0 ? 0 : ageInDays;
+      return _pick(
+        _arabicAgeCount(
+          days,
+          one: 'يوم واحد',
+          two: 'يومان',
+          plural: 'أيام',
+          accusative: 'يوماً',
+        ),
+        '$days ${days == 1 ? 'day' : 'days'}',
+        '$days ${days == 1 ? 'jour' : 'jours'}',
+      );
+    }
+    if (months < 24) {
+      return _pick(
+        _arabicAgeCount(
+          months,
+          one: 'شهر واحد',
+          two: 'شهران',
+          plural: 'أشهر',
+          accusative: 'شهراً',
+        ),
+        '$months ${months == 1 ? 'month' : 'months'}',
+        '$months mois',
+      );
+    }
+    final years = months ~/ 12;
+    final remainingMonths = months % 12;
+    final yearLabel = _pick(
+      _arabicAgeCount(
+        years,
+        one: 'سنة واحدة',
+        two: 'سنتان',
+        plural: 'سنوات',
+        accusative: 'سنة',
+      ),
+      '$years ${years == 1 ? 'year' : 'years'}',
+      '$years ${years == 1 ? 'an' : 'ans'}',
+    );
+    if (remainingMonths == 0) return yearLabel;
+    final monthLabel = _pick(
+      _arabicAgeCount(
+        remainingMonths,
+        one: 'شهر واحد',
+        two: 'شهران',
+        plural: 'أشهر',
+        accusative: 'شهراً',
+      ),
+      '$remainingMonths ${remainingMonths == 1 ? 'month' : 'months'}',
+      '$remainingMonths mois',
+    );
+    final conjunction = switch (locale.languageCode) {
+      'fr' => ' et ',
+      'en' => ' and ',
+      _ => ' و',
+    };
+    return '$yearLabel$conjunction$monthLabel';
+  }
+
+  String _arabicAgeCount(
+    int count, {
+    required String one,
+    required String two,
+    required String plural,
+    required String accusative,
+  }) {
+    if (count == 1) return one;
+    if (count == 2) return two;
+    if (count >= 3 && count <= 10) return '$count $plural';
+    return '$count $accusative';
+  }
+
   String translate(String value) {
     final weeksMatch = RegExp(r'^(\d+) أسبوع و (\d+) يوم$').firstMatch(value);
     if (weeksMatch != null) {
@@ -211,6 +288,31 @@ class AppStrings {
       '10:00 م': ['10:00 PM', '22:00'],
       '9:00 م': ['9:00 PM', '21:00'],
       '11:00 م': ['11:00 PM', '23:00'],
+      // System-generated chat attachment previews; actual message text remains user content.
+      '📷 أرسل صورة': ['📷 Sent a photo', '📷 Photo envoyée'],
+      '🎬 أرسل فيديو': ['🎬 Sent a video', '🎬 Vidéo envoyée'],
+      '🎵 أرسل رسالة صوتية': ['🎵 Sent a voice message', '🎵 Message vocal envoyé'],
+      '📎 أرسل ملف': ['📎 Sent a file', '📎 Fichier envoyé'],
+      '📍 شارك موقعاً': ['📍 Shared a location', '📍 Position partagée'],
+      'أرسل رسالة جديدة': ['Sent a new message', 'A envoyé un nouveau message'],
+      // Server-generated lifecycle notification titles and bodies.
+      'نتيجة الفحص جاهزة': ['Test result ready', 'Résultat d’analyse disponible'],
+      'نتيجة فحصك أصبحت جاهزة ويمكنك مراجعتها.': ['Your test result is ready and available to review.', 'Le résultat de votre analyse est prêt et vous pouvez le consulter.'],
+      'تم تعيين شركة التوصيل': ['Delivery company assigned', 'Société de livraison attribuée'],
+      'تم ربط طلبك بشركة التوصيل وسيتم تحديثك عند استلام الشحنة.': ['Your order has been assigned to a delivery company. We’ll update you when the shipment is picked up.', 'Votre commande a été confiée à une société de livraison. Nous vous informerons lorsque le colis sera pris en charge.'],
+      'طلبك في الطريق': ['Your order is on the way', 'Votre commande est en route'],
+      'بدأت شركة التوصيل نقل طلبك إليك.': ['The delivery company has started bringing your order to you.', 'La société de livraison a commencé à acheminer votre commande.'],
+      'جاري تجهيز طلبك': ['Preparing your order', 'Préparation de votre commande'],
+      'طلبك قيد التجهيز الآن.': ['Your order is being prepared now.', 'Votre commande est en cours de préparation.'],
+      'طلبك جاهز': ['Your order is ready', 'Votre commande est prête'],
+      'طلبك جاهز للخطوة التالية.': ['Your order is ready for the next step.', 'Votre commande est prête pour l’étape suivante.'],
+      'طلبك خرج للتوصيل وهو في الطريق إليك.': ['Your order is out for delivery and on its way to you.', 'Votre commande est en cours de livraison et en route vers vous.'],
+      'تم اعتماد الوصفة': ['Prescription approved', 'Ordonnance approuvée'],
+      'اعتمدت الصيدلية الوصفة الطبية ويمكنك متابعة طلب الدواء.': ['The pharmacy approved the prescription. You can continue with your medication order.', 'La pharmacie a approuvé l’ordonnance. Vous pouvez poursuivre votre commande de médicaments.'],
+      'تحتاج الوصفة إلى مراجعة': ['Prescription needs review', 'L’ordonnance nécessite une vérification'],
+      'لم تعتمد الصيدلية الوصفة. راجع الملاحظة أو تواصل مع الصيدلية.': ['The pharmacy did not approve the prescription. Review the note or contact the pharmacy.', 'La pharmacie n’a pas approuvé l’ordonnance. Consultez la remarque ou contactez la pharmacie.'],
+      'فاتورة جديدة': ['New invoice', 'Nouvelle facture'],
+      'تعذر إتمام عملية الدفع.': ['The payment could not be completed.', 'Le paiement n’a pas pu être effectué.'],
       'الإشعارات غير مفعلة': ['Notifications are disabled', 'Les notifications sont désactivées'],
       'لضمان وصول الرسائل والمكالمات والتنبيهات المهمة، فعّل إشعارات تطبيق صحتك من إعدادات النظام.': ['To receive messages, calls, and important alerts, enable Sehatak notifications in system settings.', 'Pour recevoir les messages, les appels et les alertes importantes, activez les notifications de Sehatak dans les paramètres système.'],
       'فتح إعدادات التطبيق': ['Open app settings', 'Ouvrir les paramètres de l’application'],
@@ -2311,8 +2413,6 @@ class AppStrings {
       "إنهاء المكالمة": ["End call","Terminer l’appel"],
       "رفض المكالمة": ["Decline call","Refuser l’appel"],
       "قبول المكالمة": ["Accept call","Accepter l’appel"],
-      "كتم الصوت": ["Mute microphone","Couper le micro"],
-      "تشغيل الصوت": ["Unmute microphone","Réactiver le micro"],
       "إيقاف الكاميرا": ["Turn camera off","Désactiver la caméra"],
       "تشغيل الكاميرا": ["Turn camera on","Activer la caméra"],
       "جاري الاتصال...": ["Connecting...","Connexion..."],
@@ -2442,9 +2542,6 @@ class AppStrings {
       'العمر (سنة)': ['Age (years)', 'Âge (ans)'],
       'الحساسية (إن وجدت)': ['Allergies (if any)', 'Allergies (le cas échéant)'],
       'حفظ التغييرات': ['Save changes', 'Enregistrer les modifications'],
-      'تعذر تسجيل الخروج:': ['Could not sign out:', 'Impossible de se déconnecter :'],
-      'تعذر إبطال الجلسات:': ['Could not revoke sessions:', 'Impossible de révoquer les sessions :'],
-      'تعذر حذف الحساب:': ['Could not delete account:', 'Impossible de supprimer le compte :'],
       'فشل التحديث:': ['Update failed:', 'Échec de la mise à jour :'],
 
 
@@ -2821,7 +2918,6 @@ class AppStrings {
       'ما الذي قد يؤثر في مزاجك؟': ['What might be affecting your mood?', 'Qu’est-ce qui pourrait influencer votre humeur ?'],
       'ملاحظات اليوم': ['Today’s notes', 'Notes du jour'],
       'اكتب ما تريد تذكره...': ['Write anything you want to remember...', 'Écrivez ce que vous souhaitez retenir…'],
-      'حفظ الحالة': ['Save entry', 'Enregistrer'],
       'التتبع يساعدك على ملاحظة الأنماط مع الوقت، لكنه ليس أداة لتشخيص الاكتئاب أو أي اضطراب نفسي.': ['Tracking can help you notice patterns over time, but it is not a tool for diagnosing depression or any mental health condition.', 'Le suivi peut vous aider à repérer des tendances au fil du temps, mais il ne permet pas de diagnostiquer la dépression ni aucun trouble mental.'],
       'منخفض 😊': ['Low 😊', 'Faible 😊'],
       'متوسط 😐': ['Moderate 😐', 'Modéré 😐'],
@@ -3375,13 +3471,13 @@ class AppStrings {
       'وصفات': ['Prescriptions', 'Ordonnances'],
       'ملاحظات': ['Notes', 'Notes'],
       'الملفات الطبية': ['Medical records', 'Dossiers médicaux'],
-      'يرجى تسجيل الدخول': ['Please sign in', 'Veuillez vous connecter'],
       'حدث خطأ': ['An error occurred', 'Une erreur est survenue'],
       'لا توجد ملفات طبية': ['No medical records', 'Aucun dossier médical'],
       'ابحث عن ملف طبي...': ['Search medical records...', 'Rechercher dans les dossiers médicaux…'],
       'ملف طبي': ['Medical record', 'Dossier médical'],
       'طبيب': ['Doctor', 'Médecin'],
       'مرفق': ['Attachment', 'Pièce jointe'],
+      'تم حذف هذه الرسالة': ['This message was deleted', 'Ce message a été supprimé'],
       'ملف طبي من صحتك': ['Medical record from Sehatak', 'Dossier médical de Sehatak'],
       'لا يوجد مرفق لهذا الملف': ['No attachment for this record', 'Aucune pièce jointe pour ce dossier'],
       'المرفق لا يحتوي على رابط صالح': ['The attachment does not contain a valid link', 'La pièce jointe ne contient pas de lien valide'],
@@ -3399,6 +3495,7 @@ class AppStrings {
       'ابحث عن منشأة صحية (مستشفى، مختبر، صيدلية)...': ['Search for a healthcare facility (hospital, lab, pharmacy)...', 'Rechercher un établissement de santé (hôpital, laboratoire, pharmacie)…'],
       'لا توجد منشآت مطابقة للبحث': ['No matching facilities found', 'Aucun établissement correspondant trouvé'],
       'حجز موعد': ['Book an appointment', 'Prendre rendez-vous'],
+      'حجز مع': ['Appointment with', 'Rendez-vous avec'],
       'ابحث عن مستشفى': ['Search for a hospital', 'Rechercher un hôpital'],
       'مستشفى': ['Hospital', 'Hôpital'],
       'اليمن': ['Yemen', 'Yémen'],
@@ -4063,10 +4160,6 @@ class AppStrings {
       'active': ['Active', 'Actif'],
       'rejected': ['Rejected', 'Rejeté'],
       'expired': ['Expired', 'Expiré'],
-      'doctor': ['Doctor', 'Médecin'],
-      'pharmacy': ['Pharmacy', 'Pharmacie'],
-      'lab': ['Laboratory', 'Laboratoire'],
-      'hospital': ['Hospital', 'Hôpital'],
       'السكري': ['Diabetes', 'Diabète'],
       'الكوليسترول': ['Cholesterol', 'Cholestérol'],
       'الربو': ['Asthma', 'Asthme'],
@@ -4458,20 +4551,6 @@ class AppStrings {
       "السعر: ": ["Price: ", "Prix : "],
       "المحاولة ": ["Attempt ", "Tentative "],
       " من ": [" of ", " sur "],
-      'nurse': ['nurse', 'infirmier/ière'],
-      'midwife': ['midwife', 'sage-femme'],
-      'physiotherapist': ['physiotherapist', 'kinésithérapeute'],
-      'pharmacist': ['pharmacist', 'pharmacien'],
-      'pharmacyOwner': ['pharmacy owner', 'propriétaire de pharmacie'],
-      'clinic': ['clinic', 'clinique'],
-      'medical_center': ['medical center', 'centre médical'],
-      'dentist': ['dentist', 'dentiste'],
-      'dental': ['dental clinic', 'clinique dentaire'],
-      'ophthalmology': ['ophthalmologist', 'ophtalmologiste'],
-      'eye_clinic': ['eye clinic', 'clinique ophtalmologique'],
-      'optometrist': ['optometrist', 'optométriste'],
-      'delivery': ['delivery provider', 'livreur'],
-      'service': ['service provider', 'prestataire de services'],
       "نتائج البحث عن:": ["Search results for:", "Résultats de recherche pour :"],
       "عرض طبيب": ["View doctor", "Voir le médecin"],
       "ابحث عن أطباء، خدمات، أو أدوية": ["Search for doctors, services, or medicines", "Rechercher des médecins, des services ou des médicaments"],
@@ -4488,7 +4567,6 @@ class AppStrings {
       "🎉 الموعد المتوقع": ["🎉 Expected due date", "🎉 Date d’accouchement prévue"],
       "تذكير الفحوصات": ["Checkup reminders", "Rappels d’examens"],
       "فحص مكتمل": ["Checkup completed", "Examen terminé"],
-      "تعذر تشغيل التسجيل": ["Unable to play the recording", "Impossible de lire l’enregistrement"],
       "توثيق مقدمي الخدمة": ["Provider verification", "Vérification des prestataires"],
       "موعد طبي": ["Medical appointment", "Rendez-vous médical"],
       "تذكير دواء": ["Medication reminder", "Rappel de médicament"],
@@ -5460,7 +5538,297 @@ class AppStrings {
       'لا توجد حالات محفوظة بعد': ['No saved stories yet', 'Aucun statut enregistré pour le moment'],
       'عنصر محفوظ': ['saved item(s)', 'élément(s) enregistré(s)'],
       'إعدادات خادم Nextcloud غير مكتملة. افتح إعدادات Nextcloud واحفظ عنوان الخادم واسم المستخدم وكلمة مرور التطبيق قبل نشر الوسائط.': ['Nextcloud is not configured. Open Nextcloud settings and save the server URL, username, and app password before publishing media.', 'Nextcloud n’est pas configuré. Ouvrez les paramètres Nextcloud et enregistrez l’URL du serveur, le nom d’utilisateur et le mot de passe d’application avant de publier des médias.'],
-    };
+      'تعذر إضافة الطفل. حاول مرة أخرى.': ['Could not add the child. Please try again.', 'Impossible d’ajouter l’enfant. Veuillez réessayer.'],
+      'حضوري': ['In person', 'En personne'],
+      'هاتفي': ['By phone', 'Par téléphone'],
+      'فشل': ['Failed', 'Échec'],
+      'مسترد': ['Refunded', 'Remboursé'],
+      'أساسي': ['Basic', 'Basique'],
+      'ستاندرد': ['Standard', 'Standard'],
+      'بريميوم': ['Premium', 'Premium'],
+      'مؤسسي': ['Enterprise', 'Entreprise'],
+      'مجدول': ['Scheduled', 'Planifiée'],
+      'تعذر تسجيل الخروج': ['Could not sign out', 'Impossible de se déconnecter'],
+      'تعذر تسجيل الخروج:': ['Could not sign out:', 'Impossible de se déconnecter :'],
+      'تعذر إبطال الجلسات:': ['Could not revoke sessions:', 'Impossible de révoquer les sessions :'],
+      'تعذر حذف الحساب:': ['Could not delete account:', 'Impossible de supprimer le compte :'],
+      'تعذر إبطال الجلسات': ['Could not revoke sessions', 'Impossible de révoquer les sessions'],
+      'تعذر حذف الحساب': ['Could not delete account', 'Impossible de supprimer le compte'],
+      'يمن موبايل': ['Yemen Mobile', 'Yemen Mobile'],
+      'سبأفون': ['Sabafon', 'Sabafon'],
+      'يو كاش': ['You Cash', 'You Cash'],
+      'تحويل بنكي': ['Bank transfer', 'Virement bancaire'],
+      'يجب تسجيل الدخول لعرض الملف': ['Please sign in to view the profile', 'Veuillez vous connecter pour afficher le profil'],
+      'حفظ حالة المزاج': ['Save mood', 'Enregistrer l’humeur'],
+      'تعذر تحميل المستشفيات': ['Could not load hospitals', 'Impossible de charger les hôpitaux'],
+      'لا توجد مستشفيات مطابقة': ['No matching hospitals', 'Aucun hôpital correspondant'],
+      'إضافة قياس صحي': ['Add a health measurement', 'Ajouter une mesure de santé'],
+      'اختر نوع القياس لإدخال قراءة جديدة': ['Choose a measurement type to enter a new reading', 'Choisissez un type de mesure pour saisir une nouvelle valeur'],
+      'الرجوع إلى الحالات التي حفظتها': ['Return to your saved stories', 'Retrouver les statuts que vous avez enregistrés'],
+      'تعذر تحميل بيانات المستشفى': ['Could not load hospital details', 'Impossible de charger les informations de l’hôpital'],
+      'تعذر تحميل الملف الشخصي': ['Could not load the profile', 'Impossible de charger le profil'],
+      'رقم الطبيب': ['Doctor ID', 'Identifiant du médecin'],
+      'ممارس صحي': ['Healthcare professional', 'Professionnel de santé'],
+      'تعذر مشاركة الملف الطبي. حاول مرة أخرى.': ['Could not share the medical record. Please try again.', 'Impossible de partager le dossier médical. Veuillez réessayer.'],
+      'تعذر حفظ القراءة. حاول مرة أخرى.': ['Could not save the reading. Please try again.', 'Impossible d’enregistrer la mesure. Veuillez réessayer.'],
+      'تعذر تحديث الملف الشخصي. حاول مرة أخرى.': ['Could not update the profile. Please try again.', 'Impossible de mettre à jour le profil. Veuillez réessayer.'],
+      'تعذر تسجيل طلب التبرع بالدم. حاول مرة أخرى.': ['Could not submit the blood donation request. Please try again.', 'Impossible d’envoyer la demande de don de sang. Veuillez réessayer.'],
+      'أدخل الاسم والهاتف وعمراً صحيحاً بين 18 و65 عاماً': ['Enter your name, phone number, and an age between 18 and 65.', 'Saisissez votre nom, votre numéro de téléphone et un âge compris entre 18 et 65 ans.'],
+      'أدوية سكر': ['Diabetes medicines', 'Médicaments contre le diabète'],
+      'أدوية ضغط': ['Blood pressure medicines', 'Médicaments contre l’hypertension'],
+      'أحماض دهنية': ['Fatty acids', 'Acides gras'],
+      'أوكسازوليدينونات': ['Oxazolidinones', 'Oxazolidinones'],
+      'بروتينات': ['Proteins', 'Protéines'],
+      'بنسلين': ['Penicillins', 'Pénicillines'],
+      'بيغوانيدات': ['Biguanides', 'Biguanides'],
+      'تتراسايكلين': ['Tetracyclines', 'Tétracyclines'],
+      'ثيازوليدينديونات': ['Thiazolidinediones', 'Thiazolidinediones'],
+      'جليكوببتيدات': ['Glycopeptides', 'Glycopeptides'],
+      'حاصرات ألفا': ['Alpha blockers', 'Alpha-bloquants'],
+      'حاصرات بيتا': ['Beta blockers', 'Bêta-bloquants'],
+      'رياضية': ['Sports nutrition', 'Nutrition sportive'],
+      'سلفونيل يوريا': ['Sulfonylureas', 'Sulfonylurées'],
+      'سيفالوسبورين': ['Cephalosporins', 'Céphalosporines'],
+      'فلوروكينولونات': ['Fluoroquinolones', 'Fluoroquinolones'],
+      'فيتامين A': ['Vitamin A', 'Vitamine A'],
+      'فيتامين B1': ['Vitamin B1', 'Vitamine B1'],
+      'فيتامين B12': ['Vitamin B12', 'Vitamine B12'],
+      'فيتامين B2': ['Vitamin B2', 'Vitamine B2'],
+      'فيتامين B3': ['Vitamin B3', 'Vitamine B3'],
+      'فيتامين B5': ['Vitamin B5', 'Vitamine B5'],
+      'فيتامين B6': ['Vitamin B6', 'Vitamine B6'],
+      'فيتامين B7': ['Vitamin B7', 'Vitamine B7'],
+      'فيتامين B9': ['Vitamin B9', 'Vitamine B9'],
+      'فيتامين C': ['Vitamin C', 'Vitamine C'],
+      'فيتامين D': ['Vitamin D', 'Vitamine D'],
+      'فيتامين E': ['Vitamin E', 'Vitamine E'],
+      'فيتامين K': ['Vitamin K', 'Vitamine K'],
+      'لينكوساميدات': ['Lincosamides', 'Lincosamides'],
+      'ماكروليدات': ['Macrolides', 'Macrolides'],
+      'مثبطات DPP-4': ['DPP-4 inhibitors', 'Inhibiteurs de la DPP-4'],
+      'مثبطات SGLT2': ['SGLT2 inhibitors', 'Inhibiteurs de SGLT2'],
+      'مثبطات ألفا غلوكوزيداز': ['Alpha-glucosidase inhibitors', 'Inhibiteurs de l’alpha-glucosidase'],
+      'مثبطات الإنزيم المحول للأنجيوتنسين': ['ACE inhibitors', 'Inhibiteurs de l’ECA'],
+      'مدرات بول': ['Diuretics', 'Diurétiques'],
+      'مدرات بول موفرة للبوتاسيوم': ['Potassium-sparing diuretics', 'Diurétiques épargneurs de potassium'],
+      'مرخيات عضلية': ['Muscle relaxants', 'Myorelaxants'],
+      'مسكنات ألم': ['Pain relievers', 'Antalgiques'],
+      'مضادات التهابية': ['Anti-inflammatory medicines', 'Anti-inflammatoires'],
+      'مضادات الكالسيوم': ['Calcium channel blockers', 'Inhibiteurs calciques'],
+      'مضادات مستقبلات الأنجيوتنسين': ['Angiotensin receptor blockers', 'Antagonistes des récepteurs de l’angiotensine'],
+      'معادن': ['Minerals', 'Minéraux'],
+      'موسعات الأوعية الدموية': ['Vasodilators', 'Vasodilatateurs'],
+      'ناهضات GLP-1': ['GLP-1 agonists', 'Agonistes du GLP-1'],
+      'ناهضات مستقبلات ألفا 2': ['Alpha-2 receptor agonists', 'Agonistes des récepteurs alpha-2'],
+      'نيتروإيميدازول': ['Nitroimidazoles', 'Nitroimidazoles'],
+      'نيتروفوران': ['Nitrofurans', 'Nitrofuranes'],
+      'لعلاج ارتفاع ضغط الدم': ['Used to treat high blood pressure', 'Utilisé pour traiter l’hypertension artérielle'],
+      'لعلاج ارتفاع ضغط الدم أثناء الحمل': ['Used to treat high blood pressure during pregnancy', 'Utilisé pour traiter l’hypertension pendant la grossesse'],
+      'لعلاج ارتفاع ضغط الدم الشديد': ['Used to treat severe high blood pressure', 'Utilisé pour traiter l’hypertension sévère'],
+      'لعلاج ارتفاع ضغط الدم والذبحة الصدرية': ['Used to treat high blood pressure and angina', 'Utilisé pour traiter l’hypertension et l’angine de poitrine'],
+      'مدر للبول لعلاج ضغط الدم': ['Diuretic used to treat high blood pressure', 'Diurétique utilisé pour traiter l’hypertension'],
+      'مرخي للعضلات المشدودة': ['Relaxes tight muscles', 'Décontracte les muscles tendus'],
+      'مرخي للعضلات ومسكن للألم': ['Muscle relaxant and pain reliever', 'Myorelaxant et antalgique'],
+      'مسكن قوي جداً للآلام المزمنة': ['Strong pain reliever for chronic pain', 'Antalgique puissant contre les douleurs chroniques'],
+      'مسكن قوي للآلام الشديدة': ['Strong pain reliever for severe pain', 'Antalgique puissant contre les douleurs intenses'],
+      'مسكن قوي للآلام الشديدة جداً': ['Very strong pain reliever for very severe pain', 'Antalgique très puissant contre les douleurs très intenses'],
+      'مسكن قوي ومضاد للالتهابات': ['Strong pain reliever and anti-inflammatory', 'Antalgique puissant et anti-inflammatoire'],
+      'مسكن للآلام الروماتيزمية': ['Pain reliever for rheumatic pain', 'Antalgique contre les douleurs rhumatismales'],
+      'مسكن للآلام الشديدة': ['Pain reliever for severe pain', 'Antalgique contre les douleurs intenses'],
+      'مسكن للآلام المتوسطة': ['Pain reliever for moderate pain', 'Antalgique contre les douleurs modérées'],
+      'مسكن للآلام المتوسطة إلى الشديدة': ['Pain reliever for moderate to severe pain', 'Antalgique contre les douleurs modérées à intenses'],
+      'مسكن للآلام المزمنة': ['Pain reliever for chronic pain', 'Antalgique contre les douleurs chroniques'],
+      'مسكن للآلام للأطفال': ['Pain reliever for children', 'Antalgique pour enfants'],
+      'مسكن للآلام ومضاد للالتهابات': ['Pain reliever and anti-inflammatory', 'Antalgique et anti-inflammatoire'],
+      'مسكن للآلام ومضاد للتجلط': ['Pain reliever with an antiplatelet effect', 'Antalgique à effet antiagrégant plaquettaire'],
+      'مضاد حيوي أساسي': ['Essential antibiotic', 'Antibiotique essentiel'],
+      'مضاد حيوي قوي للحقن': ['Potent injectable antibiotic', 'Antibiotique injectable puissant'],
+      'مضاد حيوي لعلاج الالتهابات': ['Antibiotic used to treat infections', 'Antibiotique utilisé contre les infections'],
+      'مضاد حيوي لعلاج الالتهابات الشديدة': ['Antibiotic used to treat severe infections', 'Antibiotique utilisé contre les infections sévères'],
+      'مضاد حيوي لعلاج التهابات الأذن': ['Antibiotic used to treat ear infections', 'Antibiotique utilisé contre les infections de l’oreille'],
+      'مضاد حيوي لعلاج التهابات الأمعاء': ['Antibiotic used to treat intestinal infections', 'Antibiotique utilisé contre les infections intestinales'],
+      'مضاد حيوي لعلاج التهابات الجلد': ['Antibiotic used to treat skin infections', 'Antibiotique utilisé contre les infections cutanées'],
+      'مضاد حيوي لعلاج التهابات الجهاز البولي': ['Antibiotic used to treat urinary tract infections', 'Antibiotique utilisé contre les infections urinaires'],
+      'مضاد حيوي لعلاج التهابات الجهاز التنفسي': ['Antibiotic used to treat respiratory tract infections', 'Antibiotique utilisé contre les infections respiratoires'],
+      'مضاد حيوي لعلاج التهابات الفم والأمعاء': ['Antibiotic used to treat mouth and intestinal infections', 'Antibiotique utilisé contre les infections buccales et intestinales'],
+      'مضاد حيوي لعلاج حب الشباب': ['Antibiotic used to treat acne', 'Antibiotique utilisé contre l’acné'],
+      'مضاد حيوي للأطفال': ['Antibiotic for children', 'Antibiotique pour enfants'],
+      'مضاد حيوي للحقن': ['Injectable antibiotic', 'Antibiotique injectable'],
+      'مضاد للأكسدة': ['Antioxidant', 'Antioxydant'],
+      'مضاد للأكسدة لصحة الجلد': ['Antioxidant for skin health', 'Antioxydant pour la santé de la peau'],
+      'مضاد للأكسدة للأطفال': ['Antioxidant for children', 'Antioxydant pour enfants'],
+      'مضاد للالتهابات ومسكن للألم': ['Anti-inflammatory and pain reliever', 'Anti-inflammatoire et antalgique'],
+      'مقوي للمناعة للأطفال': ['Immune support for children', 'Soutien immunitaire pour enfants'],
+      'مقوي للمناعة وصحة الجلد': ['Supports immunity and skin health', 'Soutient l’immunité et la santé de la peau'],
+      'مقوي للمناعة ومضاد للأكسدة': ['Supports immunity and provides antioxidant benefits', 'Soutient l’immunité et apporte des bienfaits antioxydants'],
+      'مكمل غذائي لتجلط الدم': ['Dietary supplement supporting normal blood clotting', 'Complément alimentaire contribuant à la coagulation normale du sang'],
+      'مكمل غذائي لتقوية العظام': ['Dietary supplement for bone health', 'Complément alimentaire pour la santé des os'],
+      'مكمل غذائي لتنظيم السكر': ['Dietary supplement for blood sugar regulation', 'Complément alimentaire pour la régulation de la glycémie'],
+      'مكمل غذائي لصحة البصر والجلد': ['Dietary supplement for eye and skin health', 'Complément alimentaire pour la santé des yeux et de la peau'],
+      'مكمل غذائي لصحة القلب': ['Dietary supplement for heart health', 'Complément alimentaire pour la santé cardiaque'],
+      'مكمل غذائي لصحة القلب والدماغ': ['Dietary supplement for heart and brain health', 'Complément alimentaire pour la santé du cœur et du cerveau'],
+      'مكمل غذائي لعلاج فقر الدم': ['Dietary supplement used in anemia care', 'Complément alimentaire utilisé dans la prise en charge de l’anémie'],
+      'مكمل غذائي للأطفال': ['Dietary supplement for children', 'Complément alimentaire pour enfants'],
+      'مكمل غذائي للأعصاب': ['Dietary supplement for nerve health', 'Complément alimentaire pour la santé nerveuse'],
+      'مكمل غذائي للأعصاب والجهاز المناعي': ['Dietary supplement for nerve and immune health', 'Complément alimentaire pour la santé nerveuse et immunitaire'],
+      'مكمل غذائي للإنزيمات': ['Dietary supplement for enzyme support', 'Complément alimentaire pour le soutien enzymatique'],
+      'مكمل غذائي للبشرة': ['Dietary supplement for skin health', 'Complément alimentaire pour la santé de la peau'],
+      'مكمل غذائي للبشرة والمفاصل': ['Dietary supplement for skin and joint health', 'Complément alimentaire pour la santé de la peau et des articulations'],
+      'مكمل غذائي للتعافي': ['Dietary supplement for recovery', 'Complément alimentaire pour la récupération'],
+      'مكمل غذائي للحوامل': ['Dietary supplement for pregnant women', 'Complément alimentaire pour les femmes enceintes'],
+      'مكمل غذائي للدم والمناعة': ['Dietary supplement for blood and immune health', 'Complément alimentaire pour la santé du sang et du système immunitaire'],
+      'مكمل غذائي للرياضيين': ['Dietary supplement for athletes', 'Complément alimentaire pour les sportifs'],
+      'مكمل غذائي للشعر والبشرة': ['Dietary supplement for hair and skin health', 'Complément alimentaire pour la santé des cheveux et de la peau'],
+      'مكمل غذائي للطاقة والهرمونات': ['Dietary supplement supporting energy and hormonal health', 'Complément alimentaire pour l’énergie et l’équilibre hormonal'],
+      'مكمل غذائي للعضلات والأعصاب': ['Dietary supplement for muscle and nerve health', 'Complément alimentaire pour la santé musculaire et nerveuse'],
+      'مكمل غذائي للعظام': ['Dietary supplement for bone health', 'Complément alimentaire pour la santé des os'],
+      'مكمل غذائي للعظام والأسنان': ['Dietary supplement for bone and dental health', 'Complément alimentaire pour la santé des os et des dents'],
+      'مكمل غذائي للغدة الدرقية': ['Dietary supplement for thyroid health', 'Complément alimentaire pour la santé de la thyroïde'],
+      'مكمل غذائي للقلب والدورة الدموية': ['Dietary supplement for heart and circulatory health', 'Complément alimentaire pour la santé cardiovasculaire'],
+      'مكمل غذائي للقلب والعضلات': ['Dietary supplement for heart and muscle health', 'Complément alimentaire pour la santé du cœur et des muscles'],
+      'مكمل غذائي للمفاصل': ['Dietary supplement for joint health', 'Complément alimentaire pour la santé des articulations'],
+      'مكمل غذائي للنباتيين': ['Dietary supplement for vegetarians', 'Complément alimentaire pour les végétariens'],
+      'مكمل غذائي للنمو والطاقة': ['Dietary supplement for growth and energy', 'Complément alimentaire pour la croissance et l’énergie'],
+      'L-كارنيتين': ['L-carnitine', 'L-carnitine'],
+      'أتينولول': ['Atenolol', 'Aténolol'],
+      'أرجينين': ['Arginine', 'Arginine'],
+      'أزيثروميسين': ['Azithromycin', 'Azithromycine'],
+      'أسبرين': ['Aspirin', 'Aspirine'],
+      'أكاربوز': ['Acarbose', 'Acarbose'],
+      'ألبوغلوتيد': ['Albiglutide', 'Albiglutide'],
+      'أمبيسيلين': ['Ampicillin', 'Ampicilline'],
+      'أملوديبين': ['Amlodipine', 'Amlodipine'],
+      'أموكسيسيلين': ['Amoxicillin', 'Amoxicilline'],
+      'أوكسيكودون': ['Oxycodone', 'Oxycodone'],
+      'إربيسارتان': ['Irbesartan', 'Irbésartan'],
+      'إكسيناتيد': ['Exenatide', 'Exénatide'],
+      'إمباغليفلوزين': ['Empagliflozin', 'Empagliflozine'],
+      'إنالابريل': ['Enalapril', 'Énalapril'],
+      'إندوميثاسين': ['Indomethacin', 'Indométacine'],
+      'إيزراديبين': ['Isradipine', 'Isradipine'],
+      'اسبرين': ['Aspirin', 'Aspirine'],
+      'برازوسين': ['Prazosin', 'Prazosine'],
+      'بروتين مصل اللبن': ['Whey protein', 'Protéine de lactosérum'],
+      'بروتين نباتي': ['Plant protein', 'Protéine végétale'],
+      'بنتازوسين': ['Pentazocine', 'Pentazocine'],
+      'بوتاسيوم': ['Potassium', 'Potassium'],
+      'بيتا ألانين': ['Beta-alanine', 'Bêta-alanine'],
+      'بيريندوبريل': ['Perindopril', 'Périndopril'],
+      'بيزوبرولول': ['Bisoprolol', 'Bisoprolol'],
+      'بيوجليتازون': ['Pioglitazone', 'Pioglitazone'],
+      'بيوكسيكام': ['Piroxicam', 'Piroxicam'],
+      'ترامادول': ['Tramadol', 'Tramadol'],
+      'تريزاباتيد': ['Tirzepatide', 'Tirzépatide'],
+      'تلميسارتان': ['Telmisartan', 'Telmisartan'],
+      'تيزانيدين': ['Tizanidine', 'Tizanidine'],
+      'تينيدازول': ['Tinidazole', 'Tinidazole'],
+      'جليبنكلاميد': ['Glibenclamide', 'Glibenclamide'],
+      'جليبيزيد': ['Glipizide', 'Glipizide'],
+      'جليكلازيد': ['Gliclazide', 'Gliclazide'],
+      'حديد': ['Iron', 'Fer'],
+      'داباغليفلوزين': ['Dapagliflozin', 'Dapagliflozine'],
+      'دوكسازوسين': ['Doxazosin', 'Doxazosine'],
+      'دوكسيسايكلين': ['Doxycycline', 'Doxycycline'],
+      'دولاغلوتيد': ['Dulaglutide', 'Dulaglutide'],
+      'راميبريل': ['Ramipril', 'Ramipril'],
+      'روسجليتازون': ['Rosiglitazone', 'Rosiglitazone'],
+      'زنك': ['Zinc', 'Zinc'],
+      'ساكساغليبتين': ['Saxagliptin', 'Saxagliptine'],
+      'سبيرونولاكتون': ['Spironolactone', 'Spironolactone'],
+      'سماغلوتيد': ['Semaglutide', 'Sémaglutide'],
+      'سيبروفلوكساسين': ['Ciprofloxacin', 'Ciprofloxacine'],
+      'سيتاغليبتين': ['Sitagliptin', 'Sitagliptine'],
+      'سيفاليكسين': ['Cephalexin', 'Céfalexine'],
+      'سيفتازيديم': ['Ceftazidime', 'Ceftazidime'],
+      'سيفترياكسون': ['Ceftriaxone', 'Ceftriaxone'],
+      'سيفوبيرازون': ['Cefoperazone', 'Céfopérazone'],
+      'سيفوتاكسيم': ['Cefotaxime', 'Céfotaxime'],
+      'سيفوروكسيم': ['Cefuroxime', 'Céfuroxime'],
+      'سيفوكسيتين': ['Cefoxitin', 'Céfoxitine'],
+      'سيفيكزيم': ['Cefixime', 'Céfixime'],
+      'سيكلوبنزابرين': ['Cyclobenzaprine', 'Cyclobenzaprine'],
+      'سيليكوكسيب': ['Celecoxib', 'Célécoxib'],
+      'سيلينيوم': ['Selenium', 'Sélénium'],
+      'غلوتامين': ['Glutamine', 'Glutamine'],
+      'فالسارتان': ['Valsartan', 'Valsartan'],
+      'فانكومايسين': ['Vancomycin', 'Vancomycine'],
+      'فنتانيل': ['Fentanyl', 'Fentanyl'],
+      'فوروسيميد': ['Furosemide', 'Furosémide'],
+      'فوسفور': ['Phosphorus', 'Phosphore'],
+      'فيتامين B3 (نياسين)': ['Vitamin B3 (niacin)', 'Vitamine B3 (niacine)'],
+      'فيتامين B5 (حمض البانتوثنيك)': ['Vitamin B5 (pantothenic acid)', 'Vitamine B5 (acide pantothénique)'],
+      'فيتامين B7 (بيوتين)': ['Vitamin B7 (biotin)', 'Vitamine B7 (biotine)'],
+      'فيتامين B9 (حمض الفوليك)': ['Vitamin B9 (folic acid)', 'Vitamine B9 (acide folique)'],
+      'فيلوديبين': ['Felodipine', 'Félodipine'],
+      'كارفيديلول': ['Carvedilol', 'Carvédilol'],
+      'كالسيوم': ['Calcium', 'Calcium'],
+      'كاناغليفلوزين': ['Canagliflozin', 'Canagliflozine'],
+      'كانديسارتان': ['Candesartan', 'Candésartan'],
+      'كروم': ['Chromium', 'Chrome'],
+      'كرياتين': ['Creatine', 'Créatine'],
+      'كلاريثروميسين': ['Clarithromycin', 'Clarithromycine'],
+      'كلورتاليدون': ['Chlorthalidone', 'Chlortalidone'],
+      'كلونيدين': ['Clonidine', 'Clonidine'],
+      'كليندامايسين': ['Clindamycin', 'Clindamycine'],
+      'كودايين': ['Codeine', 'Codéine'],
+      'كولاجين نوع 1': ['Type I collagen', 'Collagène de type I'],
+      'كولاجين نوع 2': ['Type II collagen', 'Collagène de type II'],
+      'كولاجين نوع 3': ['Type III collagen', 'Collagène de type III'],
+      'لوسارتان': ['Losartan', 'Losartan'],
+      'ليراغلوتيد': ['Liraglutide', 'Liraglutide'],
+      'ليسينوبريل': ['Lisinopril', 'Lisinopril'],
+      'ليفوفلوكساسين': ['Levofloxacin', 'Lévofloxacine'],
+      'ليناغليبتين': ['Linagliptin', 'Linagliptine'],
+      'لينزوليد': ['Linezolid', 'Linézolide'],
+      'مغنيسيوم': ['Magnesium', 'Magnésium'],
+      'منغنيز': ['Manganese', 'Manganèse'],
+      'مورفين': ['Morphine', 'Morphine'],
+      'موليبدينوم': ['Molybdenum', 'Molybdène'],
+      'ميبريستون': ['Mifepristone', 'Mifépristone'],
+      'ميتوبرولول': ['Metoprolol', 'Métoprolol'],
+      'ميثيلدوبا': ['Methyldopa', 'Méthyldopa'],
+      'ميلوكسيكام': ['Meloxicam', 'Méloxicam'],
+      'مينوكسيديل': ['Minoxidil', 'Minoxidil'],
+      'نحاس': ['Copper', 'Cuivre'],
+      'نيتروفورانتوين': ['Nitrofurantoin', 'Nitrofurantoïne'],
+      'نيفيديبين': ['Nifedipine', 'Nifédipine'],
+      'هيدروكلوروثيازيد': ['Hydrochlorothiazide', 'Hydrochlorothiazide'],
+      'هيدروكودون': ['Hydrocodone', 'Hydrocodone'],
+      'يود': ['Iodine', 'Iode'],
+    
+      'تعذر فتح الرابط. تحقق من الاتصال وحاول مرة أخرى.': ['Could not open the link. Check your connection and try again.', 'Impossible d’ouvrir le lien. Vérifiez votre connexion et réessayez.'],
+      'تعذر حفظ إعدادات Nextcloud. تحقق من البيانات وحاول مرة أخرى.': ['Could not save Nextcloud settings. Check the details and try again.', 'Impossible d’enregistrer les paramètres Nextcloud. Vérifiez les informations et réessayez.'],
+      'تعذر إرسال طلب الصنف. حاول مرة أخرى.': ['Could not submit the product request. Please try again.', 'Impossible d’envoyer la demande de produit. Veuillez réessayer.'],
+
+      'تعذر تنفيذ البحث. حاول مرة أخرى.': ['Could not complete the search. Please try again.', 'Impossible d’effectuer la recherche. Veuillez réessayer.'],
+      'ميوكين': ['Myokin', 'Myokin'],
+      'BCAA': ['BCAA', 'BCAA'],
+      'الفحوصات مطلوبة': ['Lab tests required', 'Analyses requises'],
+      'تم إصدار الوصفة': ['Prescription issued', 'Ordonnance émise'],
+      'لا يتطلب توصيلاً': ['No delivery required', 'Aucune livraison requise'],
+};
+    final medicineDose = RegExp(
+      r'^(.+?)\s+(\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|kg|iu)(?:\s*\(ممتد\))?)$',
+      caseSensitive: false,
+    ).firstMatch(value.trim());
+    if (medicineDose != null) {
+      final base = medicineDose.group(1)!.trim();
+      final dose = medicineDose.group(2)!.trim();
+      final baseEntry = translations[base];
+      if (baseEntry != null &&
+          (locale.languageCode == 'en' || locale.languageCode == 'fr')) {
+        final localizedBase = locale.languageCode == 'en' ? baseEntry[0] : baseEntry[1];
+        final extendedRelease = dose.endsWith('(ممتد)');
+        final doseValue = extendedRelease
+            ? dose.replaceFirst(RegExp(r'\s*\(ممتد\)$'), '').trim()
+            : dose;
+        final releaseLabel = locale.languageCode == 'fr'
+            ? 'à libération prolongée'
+            : 'extended-release';
+        final localizedDose = extendedRelease ? '$doseValue ($releaseLabel)' : doseValue;
+        return '$localizedBase $localizedDose';
+      }
+    }
     final entry = translations[value];
     if (entry == null) return value;
     switch (locale.languageCode) {
@@ -5502,6 +5870,25 @@ class AppStrings {
           ? translate('اشتراك')
           : '${translate('اشتراك')} ${translate(planKey)}';
     }
+    if (serviceType == 'appointment') {
+      const prefix = 'حجز مع ';
+      if (source.startsWith(prefix)) {
+        final rawDoctorName = source.substring(prefix.length).trim();
+        String? localizedDoctorName;
+        if (locale.languageCode == 'en') {
+          localizedDoctorName = metadata?['doctorNameEn']?.toString().trim();
+        } else if (locale.languageCode == 'fr') {
+          localizedDoctorName = metadata?['doctorNameFr']?.toString().trim();
+        }
+        final doctorName = localizedDoctorName == null || localizedDoctorName.isEmpty
+            ? translate(rawDoctorName)
+            : localizedDoctorName;
+        return doctorName.isEmpty
+            ? translate('حجز موعد')
+            : '${translate('حجز مع')} $doctorName';
+      }
+      return translate('حجز موعد');
+    }
     if (serviceType == 'lab') {
       const prefix = 'حجز فحص ';
       if (source.startsWith(prefix)) {
@@ -5541,29 +5928,37 @@ class AppStrings {
 
   String _translateRole(String role) {
     const roles = <String, List<String>>{
-      'doctor': ['doctor', 'médecin'],
-      'nurse': ['nurse', 'infirmier/ière'],
-      'midwife': ['midwife', 'sage-femme'],
-      'physiotherapist': ['physiotherapist', 'kinésithérapeute'],
-      'pharmacist': ['pharmacist', 'pharmacien'],
-      'pharmacy': ['pharmacy', 'pharmacie'],
-      'pharmacyOwner': ['pharmacy owner', 'propriétaire de pharmacie'],
-      'lab': ['laboratory', 'laboratoire'],
-      'hospital': ['hospital', 'hôpital'],
-      'clinic': ['clinic', 'clinique'],
-      'medical_center': ['medical center', 'centre médical'],
-      'dentist': ['dentist', 'dentiste'],
-      'dental': ['dental clinic', 'clinique dentaire'],
-      'ophthalmology': ['ophthalmologist', 'ophtalmologiste'],
-      'eye_clinic': ['eye clinic', 'clinique ophtalmologique'],
-      'optometrist': ['optometrist', 'optométriste'],
-      'delivery': ['delivery provider', 'livreur'],
-      'service': ['service provider', 'prestataire de services'],
+      'doctor': ['طبيب', 'Doctor', 'Médecin'],
+      'nurse': ['ممرض/ة', 'Nurse', 'Infirmier/ière'],
+      'midwife': ['قابلة', 'Midwife', 'Sage-femme'],
+      'physiotherapist': ['أخصائي علاج طبيعي', 'Physiotherapist', 'Kinésithérapeute'],
+      'pharmacist': ['صيدلي', 'Pharmacist', 'Pharmacien'],
+      'pharmacy': ['صيدلية', 'Pharmacy', 'Pharmacie'],
+      'pharmacyOwner': ['مالك صيدلية', 'Pharmacy owner', 'Propriétaire de pharmacie'],
+      'lab': ['مختبر', 'Laboratory', 'Laboratoire'],
+      'hospital': ['مستشفى', 'Hospital', 'Hôpital'],
+      'clinic': ['عيادة', 'Clinic', 'Clinique'],
+      'medical_center': ['مركز طبي', 'Medical center', 'Centre médical'],
+      'dentist': ['طبيب أسنان', 'Dentist', 'Dentiste'],
+      'dental': ['عيادة أسنان', 'Dental clinic', 'Clinique dentaire'],
+      'ophthalmology': ['طب العيون', 'Ophthalmology', 'Ophtalmologie'],
+      'eye_clinic': ['عيادة عيون', 'Eye clinic', 'Clinique ophtalmologique'],
+      'optometrist': ['أخصائي بصريات', 'Optometrist', 'Optométriste'],
+      'delivery': ['مزود خدمة التوصيل', 'Delivery provider', 'Prestataire de livraison'],
+      'service': ['مقدم خدمة', 'Service provider', 'Prestataire de services'],
     };
-    final translated = roles[role];
-    if (translated == null) return role;
-    return locale.languageCode == 'fr' ? translated[1] : translated[0];
+    final entry = roles[role];
+    if (entry == null) return role;
+    switch (locale.languageCode) {
+      case 'en':
+        return entry[1];
+      case 'fr':
+        return entry[2];
+      default:
+        return entry[0];
+    }
   }
+
 
   String _pick(String ar, String en, String fr) {
     switch (locale.languageCode) {

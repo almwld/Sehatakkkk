@@ -251,7 +251,7 @@ class _AddMedicationScreenState extends State<AddMedicationScreen> {
             contentPadding: EdgeInsets.zero,
             leading: SvgPicture.asset(AppAssets.calendarIcon, width: 22, height: 22, colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn)),
             title: Text(
-              '${_t('تاريخ البدء')}: ${DateFormat('yyyy-MM-dd').format(_startDate)}',
+              '${_t('تاريخ البدء')}: ${DateFormat.yMMMd(AppStrings.of(context).locale.languageCode).format(_startDate)}',
             ),
             onTap: () async {
               final date = await showDatePicker(
