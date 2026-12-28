@@ -5476,6 +5476,7 @@ class AppStrings {
       'نتيجة فحصك أصبحت جاهزة ويمكنك مراجعتها.': ['Your test result is ready and available for review.', 'Le résultat de votre analyse est prêt et vous pouvez le consulter.'],
       'تعذر إتمام عملية الدفع.': ['The payment could not be completed.', 'Le paiement n’a pas pu être effectué.'],
       'فاتورة جديدة': ['New invoice', 'Nouvelle facture'],
+      'طلبك قيد التجهيز الآن.': ['Your order is being prepared now.', 'Votre commande est en cours de préparation.'],
     };
     final entry = translations[value];
     if (entry == null) return value;
