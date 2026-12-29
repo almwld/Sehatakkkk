@@ -14,7 +14,7 @@ class ExportChatService {
   // 📤 تصدير كـ PDF
   // ============================================================
 
-  Future<String> exportAsPDF(List<Map<String, dynamic>> messages) async {
+  Future<String> exportAsPDF(List<Map<String, dynamic>> messages, {String languageCode = 'ar'}) async {
     try {
       final pdf = pw.Document();
       
@@ -24,12 +24,12 @@ class ExportChatService {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                '📋 محادثة المساعد الصحي',
+                '📋 ${_localized(languageCode, 'محادثة المساعد الصحي', 'Health assistant conversation', 'Conversation avec l’assistant santé')}',
                 style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
               ),
               pw.SizedBox(height: 10),
               pw.Text(
-                'التاريخ: ${DateTime.now().toString()}',
+                '${_localized(languageCode, 'التاريخ:', 'Date:', 'Date :')} ${DateTime.now().toString()}',
                 style: pw.TextStyle(fontSize: 12, color: PdfColors.grey),
               ),
               pw.Divider(),
@@ -89,10 +89,10 @@ class ExportChatService {
   // 📤 تصدير كـ Text
   // ============================================================
 
-  Future<String> exportAsText(List<Map<String, dynamic>> messages) async {
+  Future<String> exportAsText(List<Map<String, dynamic>> messages, {String languageCode = 'ar'}) async {
     try {
-      String text = '📋 محادثة المساعد الصحي\n';
-      text += 'التاريخ: ${DateTime.now()}\n';
+      String text = '📋 ${_localized(languageCode, 'محادثة المساعد الصحي', 'Health assistant conversation', 'Conversation avec l’assistant santé')}\n';
+      text += '${_localized(languageCode, 'التاريخ:', 'Date:', 'Date :')} ${DateTime.now()}\n';
       text += '═' * 40 + '\n\n';
       
       for (var msg in messages) {
@@ -100,7 +100,7 @@ class ExportChatService {
         final textMsg = msg['text'] as String;
         final time = msg['timestamp'] as DateTime;
         
-        text += '${isUser ? '👤 أنت' : '🤖 المساعد'} (${_formatTime(time)}):\n';
+        text += '${isUser ? '👤 ${_localized(languageCode, 'أنت', 'You', 'Vous')}' : '🤖 ${_localized(languageCode, 'المساعد', 'Assistant', 'Assistant')}'} (${_formatTime(time)}):\n';
         text += '$textMsg\n\n';
       }
       
@@ -146,9 +146,9 @@ class ExportChatService {
   // 📤 مشاركة المحادثة
   // ============================================================
 
-  Future<void> shareChat(String filePath) async {
+  Future<void> shareChat(String filePath, {String languageCode = 'ar'}) async {
     try {
-      await Share.shareXFiles([XFile(filePath)], text: '📋 محادثة المساعد الصحي');
+      await Share.shareXFiles([XFile(filePath)], text: '📋 ${_localized(languageCode, 'محادثة المساعد الصحي', 'Health assistant conversation', 'Conversation avec l’assistant santé')}');
     } catch (e) {
       print('❌ Share error: $e');
     }
@@ -157,6 +157,14 @@ class ExportChatService {
   // ============================================================
   // 🛠️ مساعدات
   // ============================================================
+
+  String _localized(String languageCode, String ar, String en, String fr) {
+    switch (languageCode) {
+      case 'en': return en;
+      case 'fr': return fr;
+      default: return ar;
+    }
+  }
 
   String _formatTime(DateTime time) {
     return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
