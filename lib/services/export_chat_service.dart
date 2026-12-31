@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/widgets.dart';
+import 'package:sehatak/core/localization/app_strings.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:pdf/pdf.dart';
@@ -24,12 +26,12 @@ class ExportChatService {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                '📋 ${_localized(languageCode, 'محادثة المساعد الصحي', 'Health assistant conversation', 'Conversation avec l’assistant santé')}',
+                '📋 ${_localized(languageCode, 'محادثة المساعد الصحي')}',
                 style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
               ),
               pw.SizedBox(height: 10),
               pw.Text(
-                '${_localized(languageCode, 'التاريخ:', 'Date:', 'Date :')} ${DateTime.now().toString()}',
+                '${_localized(languageCode, 'التاريخ:')} ${DateTime.now().toString()}',
                 style: pw.TextStyle(fontSize: 12, color: PdfColors.grey),
               ),
               pw.Divider(),
@@ -100,7 +102,7 @@ class ExportChatService {
         final textMsg = msg['text'] as String;
         final time = msg['timestamp'] as DateTime;
         
-        text += '${isUser ? '👤 ${_localized(languageCode, 'أنت', 'You', 'Vous')}' : '🤖 ${_localized(languageCode, 'المساعد', 'Assistant', 'Assistant')}'} (${_formatTime(time)}):\n';
+        text += '${isUser ? '👤 ${_localized(languageCode, 'أنت')}' : '🤖 ${_localized(languageCode, 'المساعد')}'} (${_formatTime(time)}):\n';
         text += '$textMsg\n\n';
       }
       
@@ -158,12 +160,8 @@ class ExportChatService {
   // 🛠️ مساعدات
   // ============================================================
 
-  String _localized(String languageCode, String ar, String en, String fr) {
-    switch (languageCode) {
-      case 'en': return en;
-      case 'fr': return fr;
-      default: return ar;
-    }
+  String _localized(String languageCode, String source) {
+    return AppStrings(Locale(languageCode)).translate(source);
   }
 
   String _formatTime(DateTime time) {
