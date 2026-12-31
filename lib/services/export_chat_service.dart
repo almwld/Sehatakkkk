@@ -93,8 +93,8 @@ class ExportChatService {
 
   Future<String> exportAsText(List<Map<String, dynamic>> messages, {String languageCode = 'ar'}) async {
     try {
-      String text = '📋 ${_localized(languageCode, 'محادثة المساعد الصحي', 'Health assistant conversation', 'Conversation avec l’assistant santé')}\n';
-      text += '${_localized(languageCode, 'التاريخ:', 'Date:', 'Date :')} ${DateTime.now()}\n';
+      String text = '📋 ${_localized(languageCode, 'محادثة المساعد الصحي')}\n';
+      text += '${_localized(languageCode, 'التاريخ:')} ${DateTime.now()}\n';
       text += '═' * 40 + '\n\n';
       
       for (var msg in messages) {
@@ -150,7 +150,7 @@ class ExportChatService {
 
   Future<void> shareChat(String filePath, {String languageCode = 'ar'}) async {
     try {
-      await Share.shareXFiles([XFile(filePath)], text: '📋 ${_localized(languageCode, 'محادثة المساعد الصحي', 'Health assistant conversation', 'Conversation avec l’assistant santé')}');
+      await Share.shareXFiles([XFile(filePath)], text: '📋 ${_localized(languageCode, 'محادثة المساعد الصحي')}');
     } catch (e) {
       print('❌ Share error: $e');
     }
