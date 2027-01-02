@@ -5559,6 +5559,9 @@ class AppStrings {
       'optometrist': ['optometrist', 'optométriste'],
       'delivery': ['delivery provider', 'livreur'],
       'service': ['service provider', 'prestataire de services'],
+      'تحويل بنكي': ['Bank transfer', 'Virement bancaire'],
+      'يمن موبايل': ['Yemen Mobile', 'Yemen Mobile'],
+      'سبأفون': ['Sabafon', 'Sabafon'],
     };
     final translated = roles[role];
     if (translated == null) return role;
