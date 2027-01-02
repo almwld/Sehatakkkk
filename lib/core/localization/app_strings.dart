@@ -5463,6 +5463,7 @@ class AppStrings {
       'تحويل بنكي': ['Bank transfer', 'Virement bancaire'],
       'يمن موبايل': ['Yemen Mobile', 'Yemen Mobile'],
       'سبأفون': ['Sabafon', 'Sabafon'],
+      'يو كاش': ['YouCash', 'YouCash'],
     };
     final entry = translations[value];
     if (entry == null) return value;
