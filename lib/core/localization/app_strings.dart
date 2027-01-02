@@ -5460,6 +5460,10 @@ class AppStrings {
       'لا توجد حالات محفوظة بعد': ['No saved stories yet', 'Aucun statut enregistré pour le moment'],
       'عنصر محفوظ': ['saved item(s)', 'élément(s) enregistré(s)'],
       'إعدادات خادم Nextcloud غير مكتملة. افتح إعدادات Nextcloud واحفظ عنوان الخادم واسم المستخدم وكلمة مرور التطبيق قبل نشر الوسائط.': ['Nextcloud is not configured. Open Nextcloud settings and save the server URL, username, and app password before publishing media.', 'Nextcloud n’est pas configuré. Ouvrez les paramètres Nextcloud et enregistrez l’URL du serveur, le nom d’utilisateur et le mot de passe d’application avant de publier des médias.'],
+      'تحويل بنكي': ['Bank transfer', 'Virement bancaire'],
+      'يمن موبايل': ['Yemen Mobile', 'Yemen Mobile'],
+      'سبأفون': ['Sabafon', 'Sabafon'],
+      'يو كاش': ['YouCash', 'YouCash'],
     };
     final entry = translations[value];
     if (entry == null) return value;
