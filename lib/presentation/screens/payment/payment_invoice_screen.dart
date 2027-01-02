@@ -25,6 +25,37 @@ class _PaymentInvoiceScreenState extends State<PaymentInvoiceScreen> {
   String _field(Map<String, dynamic> data, String key, {String fallback = ''}) =>
       localizedField(data, key, AppStrings.of(context).locale, fallback: fallback);
 
+  String _paymentMethodLabel(String value) {
+    final normalized = value
+        .trim()
+        .toLowerCase()
+        .replaceAll('_', '')
+        .replaceAll('-', '')
+        .replaceAll(' ', '');
+    final String? sourceKey = switch (normalized) {
+      'wallet' => 'المحفظة الرقمية',
+      'cash' || 'cashondelivery' => 'الدفع عند الاستلام',
+      'banktransfer' => 'تحويل بنكي',
+      'yemenmobile' => 'يمن موبايل',
+      'sabafon' => 'سبأفون',
+      'youcash' => 'يو كاش',
+      'kremi' || 'kuraimi' => 'حاسب الكريمي',
+      'floosak' => 'فلوسك',
+      'jawali' => 'جوالي',
+      'jeeb' => 'جيب',
+      'kash' => 'كاش',
+      'kashone' => 'كاش ون',
+      'mobilemoney' => 'موبايل ماني',
+      'yemenwallet' => 'يمن وولت',
+      'easy' => 'إيزي',
+      _ => null,
+    };
+    if (sourceKey == null) {
+      return value.trim().isEmpty ? _t('طريقة الدفع') : value.trim();
+    }
+    return _t(sourceKey);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -36,7 +67,7 @@ class _PaymentInvoiceScreenState extends State<PaymentInvoiceScreen> {
             Text(_t('تفاصيل الفاتورة'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const Divider(),
             _buildRow(_t('رقم الطلب'), widget.orderId),
-            _buildRow(_t('طريقة الدفع'), widget.paymentMethod),
+            _buildRow(_t('طريقة الدفع'), _paymentMethodLabel(widget.paymentMethod)),
             if (widget.items != null && widget.items!.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(_t('المنتجات:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
